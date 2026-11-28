@@ -928,15 +928,14 @@ async function renderClient() {
 
     <div class="ctabs"><button class="chip2" data-ct="prod">Produção</button><button class="chip2" data-ct="metas">Metas</button><button class="chip2" data-ct="swipe">Swipe file</button></div>
     <div id="ctMetas" class="hidden"></div><div id="ctSwipe" class="hidden"></div><div id="ctProd">
+    <div class="row" style="justify-content:space-between;margin:4px 0 14px">
+      <div class="monthnav"><button class="btn small" id="prevM" aria-label="Mês anterior">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="nextM" aria-label="Próximo mês">›</button></div>
+    </div>
     <section class="card"><div class="row"><h2 class="h2">Cronograma de ${monthLabel(m).split(' ')[0].toLowerCase()}</h2><span class="sp"></span><span class="sub">toque numa peça para abrir</span></div>
       ${schedHtml(c, inMonth, undated, start, end)}</section>
 
     ${unseen.length ? `<div class="notice"><span style="font-size:20px">💬</span><div style="flex:1"><b>${unseen.length} resposta(s) nova(s) do cliente</b>
       <ul class="hist">${unseen.slice(0, 6).map(a => { const p = S.posts.find(x => x.id === a.post_id); return `<li class="${a.decision === 'ajuste' ? 'aj' : 'ap'}"><b>${esc(a.by_name || 'Cliente')}</b> ${a.decision === 'aprovado' ? 'aprovou' : 'pediu ajuste em'} ${esc(STG[a.stage + '_aprovar']?.label.toLowerCase().replace('aprovação d', '') || a.stage)} de “${esc(p?.title || 'post')}”${a.target && a.target !== 'geral' ? ' (' + esc(a.target) + ')' : ''}${a.comment ? `: ${esc(a.comment)}` : ''}</li>`; }).join('')}</ul></div><button class="btn small" id="seenAll">Ok, vi</button></div>` : ''}
-
-    <div class="row" style="justify-content:space-between;margin-top:22px">
-      <div class="monthnav"><button class="btn small" id="prevM" aria-label="Mês anterior">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="nextM" aria-label="Próximo mês">›</button></div>
-    </div>
 
     <section class="card obj"><div class="ic">🎯</div><div><div class="sub" style="font-weight:600;color:var(--text)">Objetivo de ${monthLabel(m).toLowerCase()}</div>
       <textarea id="planObj" placeholder="Ex.: lançar a consulta domiciliar de filhotes e gerar 15 agendamentos pelo WhatsApp">${esc(S.plan?.objective || '')}</textarea>
