@@ -549,6 +549,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
   .factions .btn{flex:1 1 auto}
   .gmenu{right:auto;left:0}
 }
+  .igbox{margin:4px 0 12px}.badge.igok{background:var(--amber-soft,#e8f3ea);color:var(--amber-ink,#1e6b3a)}
 </style>
 </head>
 <body>
@@ -616,6 +617,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
   <div class="cover" id="coverBox"></div>
   <input type="file" id="coverInput" accept="image/*" class="hidden">
   <div class="sect">Publicação</div>
+  <div class="fr"><div><label>Horário de postar</label><input type="time" name="publish_time"><div class="sub" style="font-size:12px">Vazio: usa o horário padrão do cliente.</div></div><div id="igPostBox"></div></div>
   <label>Observações internas</label><textarea name="notes" rows="2" style="min-height:60px"></textarea>
   <label>Link do post publicado</label><input name="permalink" type="url" placeholder="https://www.instagram.com/p/...">
   <div id="postHist"></div>
@@ -635,6 +637,9 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
   <label>WhatsApp do cliente (com DDD)</label><input name="whatsapp" inputmode="tel" placeholder="53 99999-9999">
   <label>Link do Planejador do Meta Business Suite</label><input name="planner_url" type="url" placeholder="https://business.facebook.com/latest/content_calendar?asset_id=...">
   <div class="sub" style="margin-top:6px">Abra o Planejador do cliente no Meta Business Suite e cole aqui o endereço da página (ele leva o asset_id da conta certa).</div>
+  <div class="sect">Instagram automático</div>
+  <div id="igBox" class="igbox"></div>
+  <div class="fr"><div><label>Horário padrão de postar</label><input name="post_time" type="time" value="12:30"></div><div class="sub" style="align-self:end;padding-bottom:10px">Cada peça pode ter o próprio horário no card.</div></div>
   <div class="fr"><div><label>Identidade visual da aba</label><select name="brand"><option value="">Studio S (padrão)</option><option value="weinerth">Weinerth</option><option value="varela">Clínica Varela</option><option value="power">Powerhouse</option><option value="omat">omatsaldanha</option></select></div>
     <div><label>Conteúdos por semana</label><input name="posts_per_week" type="number" min="0" max="14" placeholder="2"></div></div>
   <label>Dias de postar</label><div class="chips" id="postDaysBox"></div>
@@ -824,8 +829,10 @@ async function start(user) {
   } catch (e) { fail(e); }
   let saved = null; try { saved = localStorage.getItem('gestor.tab'); } catch (_) {}
   S.tab = (saved && (saved === 'swipe' || saved === 'geral' || saved === 'resumo' || S.clients.some(c => c.id === saved))) ? saved : (S.clients[0]?.id || 'swipe');
+  const q = new URLSearchParams(location.search), igRes = q.get('ig'); let goClients = false;
+  if (igRes) { const cid = q.get('cliente'); if (cid && S.clients.some(c => c.id === cid)) S.tab = cid; goClients = true; history.replaceState(null, '', location.pathname); setTimeout(() => igRes === 'ok' ? toast('Instagram conectado: @' + (q.get('user') || '')) : alert('Não conectou o Instagram.\n\n' + (q.get('msg') || 'Erro desconhecido')), 1200); }
   await loadUnseen(); buildShell();
-  let v = 'inicio'; try { v = localStorage.getItem('gestor.view') || 'inicio'; } catch (_) {}
+  let v = goClients ? 'clientes' : 'inicio'; if (!goClients) try { v = localStorage.getItem('gestor.view') || 'inicio'; } catch (_) {}
   if (!NAVL[v]) v = 'inicio';
   try { await loadV2(); await seedV2(); await loadV2(); await refreshGenerated(); F.ready = true; } catch (e) { fail(e); v = 'clientes'; }
   if (F.seeded) toast('Gestor configurado com seus dados');
@@ -885,7 +892,7 @@ async function renderClient() {
       sb.from('posts').select('*').eq('client_id', c.id).in('status', CLIENT_STAGES).order('publish_date')
     ]);
     for (const x of [p, und, mt, pm, r, pl, ap, wt]) if (x.error) throw x.error;
-    S.posts = [...new Map(p.data.concat(und.data, wt.data).map(x => [x.id, x])).values()]; S.metrics = mt.data; S.prevMetrics = pm.data; S.report = r.data; S.plan = pl.data; S.approvals = ap.data;
+    await loadIg(); S.posts = [...new Map(p.data.concat(und.data, wt.data).map(x => [x.id, x])).values()]; S.metrics = mt.data; S.prevMetrics = pm.data; S.report = r.data; S.plan = pl.data; S.approvals = ap.data;
     if (await autoDate(c)) return renderClient();
   } catch (e) { fail(e); return; }
   loadBrandFont(c);
@@ -919,6 +926,7 @@ async function renderClient() {
         <button class="btn primary" id="shareLink">${ICON.link}Link de aprovação${waitingClient ? ` · ${waitingClient}` : ''}</button>
         ${toSend ? `<button class="btn amber" id="sendAll">Enviar ${toSend} pra aprovação</button>` : ''}
         ${toProg.length ? `<button class="btn" id="progPosts">Programar posts · ${toProg.length}</button>` : ''}
+        ${igLive(c) ? `<span class="badge igok" title="Posts em A agendar saem sozinhos no horário">Instagram conectado · @${esc(S.ig[c.id].ig_username)}</span>` : `<button class="btn small" id="igConnect">${ICON.ig}${S.ig?.[c.id] ? 'Reconectar Instagram' : 'Conectar Instagram'}</button>`}
         <button class="btn small ghost" id="editClient">Editar cliente</button>
       </div>
       ${tgt ? `<div class="metaM"><div class="row"><b>Meta de ${monthLabel(m).split(' ')[0].toLowerCase()}: ${planned} de ${tgt} conteúdos</b><span class="sp"></span><span class="sub">${c.posts_per_week} por semana</span></div>
@@ -977,16 +985,18 @@ async function renderClient() {
   $('#importCsv').onclick = () => $('#csvInput').click();
   $('#saveReport').onclick = saveReport;
   $('#editClient').onclick = () => openClient(c);
+  const igc = $('#igConnect'); if (igc) igc.onclick = () => igConnect(c);
   $('#shareLink').onclick = () => shareApproval(c, shareUrl);
   const sa = $('#seenAll'); if (sa) sa.onclick = async () => { await sb.from('approvals').update({ seen: true }).eq('client_id', c.id).eq('seen', false); delete S.unseen[c.id]; renderTabs(); rerender(); };
   $('#planObj').onchange = async e => { const { error } = await sb.from('month_plans').upsert({ client_id: c.id, month: start, objective: e.target.value.trim(), updated_at: new Date().toISOString() }, { onConflict: 'client_id,month' }); if (error) return fail(error); toast('Objetivo salvo'); };
   $$('[data-stage]').forEach(b => b.onclick = () => { S.stage = S.stage === b.dataset.stage ? null : b.dataset.stage; rerender(); });
   const cs = $('#clearStage'); if (cs) cs.onclick = () => { S.stage = null; rerender(); };
   const bn = $('#bulkNext'); if (bn) bn.onclick = async () => { const to = NEXT[S.stage]; const ids = list.map(x => x.id); if (!confirm(`Mover ${ids.length} peça(s) para “${STG[to].label}”?`)) return; const { error } = await sb.from('posts').update({ status: to, needs_changes: false }).in('id', ids); if (error) return fail(error); if (CLIENT_STAGES.includes(to)) shareApproval(c, shareUrl); S.stage = to; rerender(); };
-  $$('[data-post]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-adv],[data-csgo],[data-unsend],[data-pdel]')) return; openPost(S.posts.find(p => p.id === el.dataset.post)); }));
+  $$('[data-post]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-adv],[data-csgo],[data-unsend],[data-pdel],[data-igpub]')) return; openPost(S.posts.find(p => p.id === el.dataset.post)); }));
   $$('[data-adv]').forEach(b => b.onclick = () => advance(S.posts.find(p => p.id === b.dataset.adv)));
   $$('[data-unsend]').forEach(b => b.onclick = () => unsend(S.posts.find(p => p.id === b.dataset.unsend)));
   $$('[data-pdel]').forEach(b => b.onclick = () => deletePost(S.posts.find(p => p.id === b.dataset.pdel)));
+  $$('[data-igpub]').forEach(b => b.onclick = () => igPublish(S.posts.find(p => p.id === b.dataset.igpub)));
   renderCalendar(); renderMetrics();
 }
 // carrossel dentro do card do painel: setas, contador e arrastar
@@ -1011,7 +1021,7 @@ function postCard(p) {
       <h3>${esc(p.title || '(sem título)')}</h3>
       ${p.objective ? `<div class="sub">🎯 ${esc(p.objective)}</div>` : ''}
       ${p.needs_changes && last && last.decision === 'ajuste' ? `<div class="fb"><b>Ajuste pedido${last.target && last.target !== 'geral' ? ' (' + esc(last.target) + ')' : ''}:</b> ${esc(last.comment || '')}</div>` : ''}
-      <div class="act">${st.action ? `<button class="btn small ${CLIENT_STAGES.includes(NEXT[p.status]) ? 'amber' : ''}" data-adv="${p.id}">${esc(p.needs_changes && CLIENT_STAGES.includes(NEXT[p.status]) ? 'Reenviar com ajuste' : st.action)} →</button>` : CLIENT_STAGES.includes(p.status) ? '<span class="badge">⏳ Aguardando cliente</span>' : ''}${CLIENT_STAGES.includes(p.status) ? `<button class="btn small ghost" data-unsend="${p.id}">Tirar do aprovador</button>` : ''}<button class="btn small ghost danger" data-pdel="${p.id}" aria-label="Excluir peça">Excluir</button></div></div></article>`;
+      <div class="act">${st.action ? `<button class="btn small ${CLIENT_STAGES.includes(NEXT[p.status]) ? 'amber' : ''}" data-adv="${p.id}">${esc(p.needs_changes && CLIENT_STAGES.includes(NEXT[p.status]) ? 'Reenviar com ajuste' : st.action)} →</button>` : CLIENT_STAGES.includes(p.status) ? '<span class="badge">⏳ Aguardando cliente</span>' : ''}${CLIENT_STAGES.includes(p.status) ? `<button class="btn small ghost" data-unsend="${p.id}">Tirar do aprovador</button>` : ''}${igCardBits(p)}<button class="btn small ghost danger" data-pdel="${p.id}" aria-label="Excluir peça">Excluir</button></div></div></article>`;
 }
 const BACK = { pauta_aprovar: 'pauta', copy_aprovar: 'copy', post_aprovar: 'revisao' };
 async function unsend(p) {
@@ -1025,6 +1035,52 @@ async function deletePost(p) {
   const paths = (p.media || []).flatMap(x => [x.path, x.poster_path]).filter(Boolean); if (paths.length) await sb.storage.from('media').remove(paths);
   const { error } = await sb.from('posts').delete().eq('id', p.id); if (error) return fail(error);
   toast('Excluído'); rerender();
+}
+// ---------- Instagram automático (Meta Content Publishing API) ----------
+S.ig = S.ig || {};
+async function loadIg() { try { const { data, error } = await sb.rpc('ig_status'); if (error) throw error; S.ig = Object.fromEntries((data || []).map(r => [r.client_id, r])); } catch (e) { console.warn('ig_status', e); } }
+const igLive = c => S.ig?.[c?.id]?.status === 'ativo';
+async function igCall(fn, path, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(`${CFG.url}/functions/v1/${fn}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.key, authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'Falhou (' + r.status + ')');
+  return j;
+}
+async function igConnect(c) {
+  if (!c.instagram) { toast('Preenche o @ do Instagram do cliente primeiro'); return openClient(c); }
+  try { const j = await igCall('ig-auth', '/start', { client_id: c.id }); if (!j.url) throw new Error('A Meta não respondeu'); location.href = j.url; } catch (e) { fail(e); }
+}
+async function igDisconnect(c) {
+  if (!confirm(`Desconectar o Instagram de ${c.name}? Os posts deixam de sair sozinhos.`)) return;
+  const { error } = await sb.rpc('ig_disconnect', { p_client: c.id }); if (error) return fail(error);
+  await loadIg(); renderIgBox(c); toast('Instagram desconectado'); rerender();
+}
+function renderIgBox(c) {
+  const box = $('#igBox'); if (!box) return;
+  if (!c) { box.innerHTML = '<div class="sub">Salva o cliente primeiro e depois conecta o Instagram dele.</div>'; return; }
+  const g = S.ig?.[c.id];
+  const st = !g ? 'Não conectado. Conecta pra os posts em “A agendar” saírem sozinhos no horário.' : g.status === 'ativo' ? `Conectado a @${esc(g.ig_username)}. Posts em “A agendar” saem sozinhos no horário.` : `Precisa reconectar${g.last_error ? ': ' + esc(g.last_error) : ''}.`;
+  box.innerHTML = `<div class="sub" style="margin-bottom:8px">${st}</div><div class="row" style="gap:8px"><button type="button" class="btn small" id="igConnBtn">${g ? 'Reconectar' : 'Conectar Instagram'}</button>${g ? '<button type="button" class="btn small ghost danger" id="igDiscBtn">Desconectar</button>' : ''}</div>`;
+  $('#igConnBtn').onclick = () => { clientDlg.close(); igConnect(c); };
+  const d = $('#igDiscBtn'); if (d) d.onclick = () => igDisconnect(c);
+}
+function igCardBits(p) {
+  const c = S.clients.find(x => x.id === p.client_id); if (!c || !igLive(c) || p.status !== 'agendar') return '';
+  const hh = String(p.publish_time || c.post_time || '12:30').slice(0, 5);
+  if (['publicando', 'processando', 'finalizando'].includes(p.ig_status)) return '<span class="badge">⏳ Publicando no Instagram…</span>';
+  if (p.ig_status === 'erro') return `<div class="fb" style="flex-basis:100%"><b>Instagram:</b> ${esc(p.ig_error || 'não publicou')}</div><button class="btn small amber" data-igpub="${p.id}">Tentar de novo</button>`;
+  return `<span class="badge">🕒 ${p.publish_date ? fmtD(p.publish_date) + ' às ' + hh : 'sem data'}</span><button class="btn small" data-igpub="${p.id}">Publicar agora</button>`;
+}
+async function igPublish(p) {
+  const c = S.clients.find(x => x.id === p.client_id);
+  if (!p || !confirm(`Publicar “${p.title || 'esta peça'}” agora no Instagram de @${c?.instagram || ''}?`)) return;
+  toast('Enviando pro Instagram…');
+  try {
+    const j = await igCall('ig-publish', '', { post_id: p.id });
+    toast(j.ig_status === 'publicado' ? 'Publicado no Instagram ✓' : j.ig_status === 'processando' ? 'O Instagram ainda processa o vídeo. Termina sozinho em instantes.' : 'Não publicou: ' + (j.ig_error || 'erro'));
+  } catch (e) { fail(e); }
+  rerender();
 }
 async function advance(p) {
   const to = NEXT[p.status]; if (!to) return;
@@ -1191,19 +1247,20 @@ function openPost(p) {
   editingPost = p && p.id ? p : null; media = [...(p?.media || [])];
   $('#postTitle').textContent = editingPost ? 'Editar peça' : 'Nova pauta';
   postForm.reset();
-  ensureOpt(postForm.format, p?.format, FMT[p?.format]); ensureOpt(postForm.funnel, p?.funnel, FUN[p?.funnel]); ensureOpt(postForm.status, p?.status, STG[p?.status]?.label); postForm.publish_date.value = p?.publish_date || ''; postForm.format.value = p?.format || (LST().formats.some(x => x.k === 'carrossel') ? 'carrossel' : LST().formats[0].k);
+  ensureOpt(postForm.format, p?.format, FMT[p?.format]); ensureOpt(postForm.funnel, p?.funnel, FUN[p?.funnel]); ensureOpt(postForm.status, p?.status, STG[p?.status]?.label); postForm.publish_date.value = p?.publish_date || ''; postForm.publish_time.value = String(p?.publish_time || '').slice(0, 5); postForm.format.value = p?.format || (LST().formats.some(x => x.k === 'carrossel') ? 'carrossel' : LST().formats[0].k);
   ['title', 'objective', 'pillar', 'funnel', 'relation', 'copy', 'script', 'notes', 'permalink'].forEach(k => postForm[k].value = p?.[k] || '');
   cover = p?.cover || null; renderCover();
   postForm.status.value = p?.status || 'pauta';
   $('#postStageBadge').innerHTML = editingPost ? `<span class="badge stg k-${p.status}">${esc(STG[p.status]?.label)}</span>${p.round > 1 ? ` <span class="badge">Rodada ${p.round}</span>` : ''}` : '';
   const H = (S.approvals || []).filter(a => a.post_id === p?.id).reverse();
   $('#postHist').innerHTML = H.length ? `<div class="sect">Respostas do cliente</div><ul class="hist">${H.map(a => `<li class="${a.decision === 'ajuste' ? 'aj' : 'ap'}"><b>${a.decision === 'aprovado' ? 'Aprovado' : 'Ajuste'}</b> · ${esc(a.stage)} · rodada ${a.round} · ${esc(a.by_name || 'Cliente')} · ${new Date(a.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${a.target && a.target !== 'geral' ? ' · ' + esc(a.target) : ''}${a.comment ? `<div>${esc(a.comment)}</div>` : ''}</li>`).join('')}</ul>` : '';
+  $('#igPostBox').innerHTML = p?.ig_status === 'erro' && p.ig_error ? `<div class="fb"><b>Instagram:</b> ${esc(p.ig_error)}</div>` : '';
   $('#postDel').classList.toggle('hidden', !editingPost);
   $('#upState').classList.add('hidden'); renderMedia(); postDlg.showModal();
 }
 function postRow() {
   const f = postForm;
-  return { client_id: S.tab, publish_date: f.publish_date.value || null, format: f.format.value, title: f.title.value.trim(), status: f.status.value, objective: f.objective.value.trim() || null, pillar: f.pillar.value.trim() || null, funnel: f.funnel.value || null, cover, relation: f.relation.value.trim() || null, copy: f.copy.value || null, script: f.script.value || null, notes: f.notes.value || null, permalink: f.permalink.value || null, media };
+  return { client_id: S.tab, publish_date: f.publish_date.value || null, publish_time: f.publish_time.value || null, format: f.format.value, title: f.title.value.trim(), status: f.status.value, objective: f.objective.value.trim() || null, pillar: f.pillar.value.trim() || null, funnel: f.funnel.value || null, cover, relation: f.relation.value.trim() || null, copy: f.copy.value || null, script: f.script.value || null, notes: f.notes.value || null, permalink: f.permalink.value || null, media };
 }
 async function savePost(close = true) {
   const row = postRow(); if (!row.title) { toast('Dê um tema para a pauta'); postForm.title.focus(); return false; }
@@ -1267,6 +1324,7 @@ const clientDlg = $('#clientDlg'), clientForm = $('#clientForm'); let editingCli
 function openClient(c) {
   editingClient = c || null; clientForm.reset(); $('#clientTitle').textContent = c ? 'Editar cliente' : 'Novo cliente';
   ['name', 'niche', 'instagram', 'tiktok', 'youtube', 'site', 'whatsapp', 'planner_url', 'brand', 'posts_per_week', 'figma_url'].forEach(k => clientForm[k].value = c?.[k] ?? '');
+  clientForm.post_time.value = String(c?.post_time || '12:30').slice(0, 5); renderIgBox(c);
   editDays = [...(c?.post_days || [])]; drawDays();
   $('#clientDel').classList.toggle('hidden', !c); $('#clientAv').innerHTML = c ? avatar(c, 'xl') : ''; $('#clientPhotoBtn').parentNode.parentNode.classList.toggle('hidden', !c); clientDlg.showModal();
 }
@@ -1284,7 +1342,7 @@ $('#clientPhoto').onchange = async e => {
 $('#addClient').onclick = () => openClient();
 clientForm.addEventListener('submit', async e => {
   e.preventDefault(); const f = clientForm;
-  const row = { name: f.name.value.trim(), niche: f.niche.value.trim() || null, instagram: handleOf(f.instagram.value) || null, tiktok: handleOf(f.tiktok.value) || null, youtube: handleOf(f.youtube.value) || null, site: f.site.value.trim() || null, whatsapp: f.whatsapp.value.trim() || null, planner_url: f.planner_url.value.trim() || null, figma_url: f.figma_url.value.trim() || null, brand: f.brand.value || null, posts_per_week: f.posts_per_week.value ? +f.posts_per_week.value : null, post_days: editDays.length ? editDays.slice().sort() : null, handle: handleOf(f.instagram.value) ? '@' + handleOf(f.instagram.value) : null };
+  const row = { name: f.name.value.trim(), niche: f.niche.value.trim() || null, instagram: handleOf(f.instagram.value) || null, tiktok: handleOf(f.tiktok.value) || null, youtube: handleOf(f.youtube.value) || null, site: f.site.value.trim() || null, whatsapp: f.whatsapp.value.trim() || null, planner_url: f.planner_url.value.trim() || null, figma_url: f.figma_url.value.trim() || null, brand: f.brand.value || null, posts_per_week: f.posts_per_week.value ? +f.posts_per_week.value : null, post_time: f.post_time.value || '12:30', post_days: editDays.length ? editDays.slice().sort() : null, handle: handleOf(f.instagram.value) ? '@' + handleOf(f.instagram.value) : null };
     if (!editingClient) row.position = S.clients.length + 1;
   const { data, error } = editingClient ? await sb.from('clients').update(row).eq('id', editingClient.id).select().single() : await sb.from('clients').insert(row).select().single();
   if (error) return fail(error); clientDlg.close(); await loadClients(); S.tab = data.id; renderTabs(); route(); toast('Cliente salvo');
