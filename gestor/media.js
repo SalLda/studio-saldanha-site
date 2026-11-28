@@ -1,8 +1,8 @@
 // Compressão de mídia no navegador antes do upload (GestaoS)
-// Imagens: JPEG até 1080 px de largura. Vídeos: regravados em até 720 px a ~2,5 Mbps (leva o tempo do vídeo).
+// Imagens: JPEG (qualidade 92%) até 1080 px de largura. Vídeos: regravados em até 720 px a ~2,5 Mbps (leva o tempo do vídeo).
 (function () {
   'use strict';
-  async function compressImage(file, maxW = 1080, q = 0.85) {
+  async function compressImage(file, maxW = 1080, q = 0.92) {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, maxW / bmp.width), W = Math.round(bmp.width * scale), H = Math.round(bmp.height * scale);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
