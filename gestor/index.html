@@ -141,7 +141,8 @@ main{padding:20px 0 90px}
 .k-copy{--c:var(--blue);--cs:var(--blue-soft)}.k-copy_aprovar{--c:var(--amber-ink);--cs:var(--amber-soft)}
 .k-producao{--c:var(--purple);--cs:var(--purple-soft)}.k-edicao{--c:var(--purple);--cs:var(--purple-soft)}
 .k-revisao{--c:var(--teal);--cs:var(--teal-soft)}.k-post_aprovar{--c:var(--amber-ink);--cs:var(--amber-soft)}
-.k-agendar{--c:var(--terra);--cs:var(--terra-soft)}.k-agendado{--c:var(--sage);--cs:var(--sage-soft)}.k-publicado{--c:#1F1C17;--cs:#E9E4D8}
+.k-agendar{--c:var(--terra);--cs:var(--terra-soft)}.k-agendado{--c:var(--sage);--cs:var(--sage-soft)}.k-publicado{--c:#1F1C17;--cs:#E9E4D8}.k-cancelado{--c:#8A8478;--cs:#ECE8DF}
+.pc.k-cancelado{opacity:.62}.pc.k-cancelado h3{text-decoration:line-through}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal .wd{font-size:12px;color:var(--faint);text-align:center;padding-bottom:2px}
@@ -711,7 +712,8 @@ const STAGES = [
   ['post_aprovar', 'Aprovação do post', 'Cliente', 'O cliente aprova o post ou Reels pronto.', null],
   ['agendar', 'A agendar', 'Studio', 'Agendar no Planejador do Meta Business Suite.', 'Agendei no Meta'],
   ['agendado', 'Agendado', 'Meta', 'Agendado. Depois de ir ao ar, cole o link e marque como publicado.', 'Foi publicado'],
-  ['publicado', 'Publicado', 'Feito', 'No ar. As métricas entram pelo CSV do Meta no fim do mês.', null]
+  ['publicado', 'Publicado', 'Feito', 'No ar. As métricas entram pelo CSV do Meta no fim do mês.', null],
+  ['cancelado', 'Cancelado', 'Fora', 'Peça cancelada. Não entra no cronograma, nas pendências nem no aprovador do cliente.', null]
 ];
 const STG = Object.fromEntries(STAGES.map((s, i) => [s[0], { i, key: s[0], label: s[1], who: s[2], tip: s[3], action: s[4] }]));
 const NEXT = { pauta: 'pauta_aprovar', copy: 'copy_aprovar', producao: 'edicao', edicao: 'revisao', revisao: 'post_aprovar', agendar: 'agendado', agendado: 'publicado' };
@@ -896,18 +898,18 @@ async function renderClient() {
     if (await autoDate(c)) return renderClient();
   } catch (e) { fail(e); return; }
   loadBrandFont(c);
-  const tgt = targetOf(c), inMonth = S.posts.filter(x => x.publish_date && x.publish_date >= start && x.publish_date < end), undated = S.posts.filter(x => !x.publish_date);
+  const live = S.posts.filter(x => x.status !== 'cancelado'), nCanc = S.posts.length - live.length, tgt = targetOf(c), inMonth = live.filter(x => x.publish_date && x.publish_date >= start && x.publish_date < end), undated = live.filter(x => !x.publish_date);
   const planned = inMonth.length + undated.length, falta = Math.max(0, tgt - planned);
   const toSend = S.posts.filter(x => ['pauta', 'copy', 'revisao'].includes(x.status)).length;
   const toProg = S.posts.filter(x => x.status === 'agendar');
-  const counts = Object.fromEntries(STAGES.map(([k]) => [k, 0])); S.posts.forEach(x => counts[x.status] = (counts[x.status] || 0) + 1);
+  const counts = Object.fromEntries(STAGES.map(([k]) => [k, 0])); live.forEach(x => counts[x.status] = (counts[x.status] || 0) + 1);
   const firstOpen = STAGES.find(([k]) => k !== 'publicado' && counts[k]);
-  const curIdx = firstOpen ? STG[firstOpen[0]].i : (S.posts.length ? 10 : 0);
+  const curIdx = firstOpen ? STG[firstOpen[0]].i : (live.length ? 10 : 0);
   const unseen = S.approvals.filter(a => !a.seen);
   const ig = handleOf(c.instagram), tt = handleOf(c.tiktok), yt = handleOf(c.youtube);
   const shareUrl = location.origin + '/gestor/aprovar.html?c=' + c.share_token;
   const waitingClient = S.posts.filter(x => CLIENT_STAGES.includes(x.status)).length;
-  const list = S.posts.filter(x => !S.stage || x.status === S.stage);
+  const list = S.posts.filter(x => S.stage ? x.status === S.stage : x.status !== 'cancelado');
   $('#main').innerHTML = `
 <div class="bwrap" style="${brandVars(c)}">
     <section class="card chero">
@@ -950,9 +952,10 @@ async function renderClient() {
       <div class="sub">Cada pauta diz como ajuda nesse objetivo. O cliente vê isso na página de aprovação.</div></div></section>
 
     <section class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="h2">Etapas</h2><span class="sub">${S.posts.length} peça(s)${S.posts.some(x => x.publish_date && (x.publish_date < start || x.publish_date >= end)) ? ' · inclui o que está no aprovador em outros meses' : ''} · toque numa etapa para filtrar</span></div>
-      <div class="flow">${STAGES.map(([k, l, who], i) => `<button class="st k-${k} ${counts[k] ? 'has' : ''} ${who === 'Cliente' ? 'client' : ''} ${i < curIdx ? 'past' : ''} ${i === curIdx ? 'cur' : ''} ${S.stage === k ? 'sel' : ''}" data-stage="${k}" title="${esc(STG[k].tip)}"><span class="n">${counts[k] || i + 1}</span><span class="l">${l}</span><span class="who">${who}</span></button>`).join('')}</div>
-      <div class="next">${firstOpen ? `<span style="font-size:20px">👉</span><div><b>Próximo passo: ${esc(STG[firstOpen[0]].label)}</b> <span class="sub">(${counts[firstOpen[0]]} peça(s))</span><div class="sub">${esc(stageTip(firstOpen[0]))}</div></div>` : S.posts.length ? '<span style="font-size:20px">✅</span><div><b>Tudo publicado neste mês.</b><div class="sub">Importe o CSV do Meta para fechar o relatório.</div></div>' : '<span style="font-size:20px">✍️</span><div><b>Comece pelas pautas.</b><div class="sub">Defina o objetivo do mês e crie as pautas com “+ Pauta”.</div></div>'}</div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="h2">Etapas</h2><span class="sub">${live.length} peça(s)${nCanc ? ` · ${nCanc} cancelada(s)` : ''}${S.posts.some(x => x.publish_date && (x.publish_date < start || x.publish_date >= end)) ? ' · inclui o que está no aprovador em outros meses' : ''} · toque numa etapa para filtrar</span></div>
+      <div class="flow">${STAGES.filter(s => s[0] !== 'cancelado').map(([k, l, who], i) => `<button class="st k-${k} ${counts[k] ? 'has' : ''} ${who === 'Cliente' ? 'client' : ''} ${i < curIdx ? 'past' : ''} ${i === curIdx ? 'cur' : ''} ${S.stage === k ? 'sel' : ''}" data-stage="${k}" title="${esc(STG[k].tip)}"><span class="n">${counts[k] || i + 1}</span><span class="l">${l}</span><span class="who">${who}</span></button>`).join('')}</div>
+      ${nCanc || S.stage === 'cancelado' ? `<div class="row" style="margin-top:8px"><button class="btn small ghost" data-stage="cancelado">${S.stage === 'cancelado' ? 'Vendo' : 'Ver'} cancelados (${nCanc})</button></div>` : ''}
+      <div class="next">${firstOpen ? `<span style="font-size:20px">👉</span><div><b>Próximo passo: ${esc(STG[firstOpen[0]].label)}</b> <span class="sub">(${counts[firstOpen[0]]} peça(s))</span><div class="sub">${esc(stageTip(firstOpen[0]))}</div></div>` : live.length ? '<span style="font-size:20px">✅</span><div><b>Tudo publicado neste mês.</b><div class="sub">Importe o CSV do Meta para fechar o relatório.</div></div>' : '<span style="font-size:20px">✍️</span><div><b>Comece pelas pautas.</b><div class="sub">Defina o objetivo do mês e crie as pautas com “+ Pauta”.</div></div>'}</div>
       ${S.stage ? `<div class="row" style="margin-top:12px"><span class="badge stg k-${S.stage}">${esc(STG[S.stage].label)}</span><button class="btn small ghost" id="clearStage">Mostrar todas</button>${STG[S.stage].action && list.length > 1 ? `<button class="btn small" id="bulkNext">${esc(STG[S.stage].action)} (todas)</button>` : ''}</div>` : ''}
       <div class="pgrid">${list.length ? list.map(postCard).join('') : `<div class="empty" style="grid-column:1/-1">${S.stage ? 'Nada nesta etapa.' : 'Nenhuma pauta neste mês ainda.'}</div>`}</div>
     </section>
@@ -992,10 +995,12 @@ async function renderClient() {
   $$('[data-stage]').forEach(b => b.onclick = () => { S.stage = S.stage === b.dataset.stage ? null : b.dataset.stage; rerender(); });
   const cs = $('#clearStage'); if (cs) cs.onclick = () => { S.stage = null; rerender(); };
   const bn = $('#bulkNext'); if (bn) bn.onclick = async () => { const to = NEXT[S.stage]; const ids = list.map(x => x.id); if (!confirm(`Mover ${ids.length} peça(s) para “${STG[to].label}”?`)) return; const { error } = await sb.from('posts').update({ status: to, needs_changes: false }).in('id', ids); if (error) return fail(error); if (CLIENT_STAGES.includes(to)) shareApproval(c, shareUrl); S.stage = to; rerender(); };
-  $$('[data-post]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-adv],[data-csgo],[data-unsend],[data-pdel],[data-igpub],[data-igsch],[data-igcancel]')) return; openPost(S.posts.find(p => p.id === el.dataset.post)); }));
+  $$('[data-post]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-adv],[data-csgo],[data-unsend],[data-pdel],[data-pcancel],[data-prestore],[data-igpub],[data-igsch],[data-igcancel]')) return; openPost(S.posts.find(p => p.id === el.dataset.post)); }));
   $$('[data-adv]').forEach(b => b.onclick = () => advance(S.posts.find(p => p.id === b.dataset.adv)));
   $$('[data-unsend]').forEach(b => b.onclick = () => unsend(S.posts.find(p => p.id === b.dataset.unsend)));
   $$('[data-pdel]').forEach(b => b.onclick = () => deletePost(S.posts.find(p => p.id === b.dataset.pdel)));
+  $$('[data-pcancel]').forEach(b => b.onclick = () => cancelPost(S.posts.find(p => p.id === b.dataset.pcancel)));
+  $$('[data-prestore]').forEach(b => b.onclick = () => restorePost(S.posts.find(p => p.id === b.dataset.prestore)));
   $$('[data-igpub]').forEach(b => b.onclick = () => igPublish(S.posts.find(p => p.id === b.dataset.igpub)));
   $$('[data-igsch]').forEach(b => b.onclick = () => igSchedule(S.posts.find(p => p.id === b.dataset.igsch)));
   $$('[data-igcancel]').forEach(b => b.onclick = () => igUnschedule(S.posts.find(p => p.id === b.dataset.igcancel)));
@@ -1015,7 +1020,7 @@ async function renderClient() {
 })();
 function thumbOf(p) { const md = p.media || []; const img = md.find(x => x.type === 'image') || md.find(x => x.poster); return img ? (img.type === 'image' ? img.url : img.poster) : null; }
 function postCard(p) {
-  const st = STG[p.status] || STG.pauta, th = thumbOf(p), md = p.media || [], imgs = md.filter(x => x.type === 'image'), slides = imgs.length > 1 && !md.some(x => x.type === 'video') ? imgs : [];
+  const canc = p.status === 'cancelado', st = STG[p.status] || STG.pauta, th = thumbOf(p), md = p.media || [], imgs = md.filter(x => x.type === 'image'), slides = imgs.length > 1 && !md.some(x => x.type === 'video') ? imgs : [];
   const last = (S.approvals || []).find(a => a.post_id === p.id);
   return `<article class="pc k-${p.status}" data-post="${p.id}">
     <div class="th" ${th && !slides.length ? `style="background-image:url('${esc(th)}')"` : ''}>${slides.length ? `<div class="cs" data-cs>${slides.map((m, i) => `<img src="${esc(m.url)}" alt="" ${i ? 'loading="lazy"' : ''} decoding="async" draggable="false">`).join('')}</div><button type="button" class="cn pv" data-csgo="-1" aria-label="Card anterior" disabled>‹</button><button type="button" class="cn nx" data-csgo="1" aria-label="Próximo card">›</button>` : ''}<span class="fmt">${esc(FMT[p.format] || '')}</span>${md.length ? `<span class="cnt">${slides.length ? '1/' + slides.length : md.length + ' arq.'}</span>` : ''}${th ? '' : esc(p.title || 'Sem título')}</div>
@@ -1023,7 +1028,7 @@ function postCard(p) {
       <h3>${esc(p.title || '(sem título)')}</h3>
       ${p.objective ? `<div class="sub">🎯 ${esc(p.objective)}</div>` : ''}
       ${p.needs_changes && last && last.decision === 'ajuste' ? `<div class="fb"><b>Ajuste pedido${last.target && last.target !== 'geral' ? ' (' + esc(last.target) + ')' : ''}:</b> ${esc(last.comment || '')}</div>` : ''}
-      <div class="act">${st.action && !igOwns(p) ? `<button class="btn small ${CLIENT_STAGES.includes(NEXT[p.status]) ? 'amber' : ''}" data-adv="${p.id}">${esc(p.needs_changes && CLIENT_STAGES.includes(NEXT[p.status]) ? 'Reenviar com ajuste' : st.action)} →</button>` : CLIENT_STAGES.includes(p.status) ? '<span class="badge">⏳ Aguardando cliente</span>' : ''}${CLIENT_STAGES.includes(p.status) ? `<button class="btn small ghost" data-unsend="${p.id}">Tirar do aprovador</button>` : ''}${igCardBits(p)}<button class="btn small ghost danger" data-pdel="${p.id}" aria-label="Excluir peça">Excluir</button></div></div></article>`;
+      <div class="act">${canc ? `<span class="badge">🚫 Cancelado</span><button class="btn small ghost" data-prestore="${p.id}">Reativar</button>` : ''}${canc ? '' : st.action && !igOwns(p) ? `<button class="btn small ${CLIENT_STAGES.includes(NEXT[p.status]) ? 'amber' : ''}" data-adv="${p.id}">${esc(p.needs_changes && CLIENT_STAGES.includes(NEXT[p.status]) ? 'Reenviar com ajuste' : st.action)} →</button>` : CLIENT_STAGES.includes(p.status) ? '<span class="badge">⏳ Aguardando cliente</span>' : ''}${CLIENT_STAGES.includes(p.status) ? `<button class="btn small ghost" data-unsend="${p.id}">Tirar do aprovador</button>` : ''}${igCardBits(p)}${canc || p.status === 'publicado' ? '' : `<button class="btn small ghost" data-pcancel="${p.id}">Cancelar post</button>`}<button class="btn small ghost danger" data-pdel="${p.id}" aria-label="Excluir peça">Excluir</button></div></div></article>`;
 }
 const BACK = { pauta_aprovar: 'pauta', copy_aprovar: 'copy', post_aprovar: 'revisao' };
 async function unsend(p) {
@@ -1031,6 +1036,20 @@ async function unsend(p) {
   if (!confirm(`Tirar “${p.title || 'esta peça'}” do aprovador? Ela volta para “${STG[to].label}” e o cliente deixa de ver.`)) return;
   const { error } = await sb.from('posts').update({ status: to, needs_changes: false }).eq('id', p.id); if (error) return fail(error);
   toast('Voltou para ' + STG[to].label); rerender();
+}
+async function cancelPost(p) {
+  if (!p) return;
+  if (p.status === 'publicado') return toast('Post já publicado não dá para cancelar');
+  if (['publicando', 'processando', 'finalizando'].includes(p.ig_status)) return toast('Esse post está sendo publicado agora. Espera terminar.');
+  if (!confirm(`Cancelar “${p.title || 'esta peça'}”? Ela sai do cronograma e do aprovador do cliente, e o agendamento no Instagram (se tiver) é desfeito. Dá para reativar depois.`)) return;
+  const { data, error } = await sb.from('posts').update({ status: 'cancelado', needs_changes: false, ig_status: null, ig_error: null }).eq('id', p.id).or('ig_status.is.null,ig_status.eq.erro').select('id'); if (error) return fail(error);
+  if (!(data || []).length) return toast('O post mudou de estado agora há pouco. Atualiza a página e tenta de novo.');
+  toast('Post cancelado'); rerender();
+}
+async function restorePost(p) {
+  if (!p) return;
+  const { error } = await sb.from('posts').update({ status: 'pauta' }).eq('id', p.id); if (error) return fail(error);
+  toast('Reativado em “Pautas”. Se precisar, muda a etapa dentro do post.'); rerender();
 }
 async function deletePost(p) {
   if (!p || !confirm(`Excluir “${p.title || 'esta peça'}” e os arquivos dela? Não dá para desfazer.`)) return;
@@ -1179,7 +1198,7 @@ function schedHtml(c, inMonth, undated, start, end) {
   return rows.length || und.length ? `<ol class="sl">${rows.map(li).join('')}${und.join('')}</ol>` : '<div class="empty">Nenhuma peça neste mês ainda. Use o botão + Pauta.</div>';
 }
 async function autoDate(c) {
-  const need = S.posts.filter(x => !x.publish_date && !['pauta', 'pauta_aprovar'].includes(x.status)); if (!need.length) return false;
+  const need = S.posts.filter(x => !x.publish_date && !['pauta', 'pauta_aprovar', 'cancelado'].includes(x.status)); if (!need.length) return false;
   const dd = daysOf(c); if (!dd.length) return false;
   const { data } = await sb.from('posts').select('publish_date').eq('client_id', c.id).gte('publish_date', todayS());
   const used = new Set((data || []).map(x => x.publish_date)); let d = pd(todayS()); d.setDate(d.getDate() + 1); let n = 0;
@@ -1233,7 +1252,7 @@ async function renderGeral() {
   const m = S.month, start = iso(m), end = iso(addMonths(m, 1));
   let P = [], R = [];
   try {
-    const [a, b] = await Promise.all([sb.from('posts').select('id,client_id,title,format,status,publish_date').gte('publish_date', start).lt('publish_date', end).order('publish_date'),
+    const [a, b] = await Promise.all([sb.from('posts').select('id,client_id,title,format,status,publish_date').neq('status', 'cancelado').gte('publish_date', start).lt('publish_date', end).order('publish_date'),
       sb.from('approvals').select('id,client_id,post_id,decision,comment,target,by_name,at,stage,posts(title)').eq('seen', false).order('at', { ascending: false }).limit(40)]);
     if (a.error) throw a.error; P = a.data || []; R = b.data || [];
   } catch (e) { return fail(e); }
@@ -1961,7 +1980,7 @@ async function viewInicioMais() {
   const eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)); const nextIns = F.ent.filter(e => e.kind === 'in' && e.status === 'previsto' && e.date <= eom).sort((x, y) => x.date.localeCompare(y.date)); const nextInsTot = nextIns.reduce((a, e) => a + +e.amount, 0);
   // status do mês por cliente
   const a0 = iso(m0), b0 = iso(new Date(m0.getFullYear(), m0.getMonth() + 1, 0)); let posts = [];
-  try { const r = await sb.from('posts').select('client_id,status,publish_date').gte('publish_date', a0).lte('publish_date', b0); posts = r.data || []; } catch (_) {}
+  try { const r = await sb.from('posts').select('client_id,status,publish_date').gte('publish_date', a0).lte('publish_date', b0).neq('status', 'cancelado'); posts = r.data || []; } catch (_) {}
   const stat = c => { const p = posts.filter(x => x.client_id === c.id); if (!p.length) return { l: 'Sem pautas no mês', k: 'none' }; const pend = p.filter(x => x.status !== 'publicado'); if (!pend.length) return { l: `${p.length} de ${p.length} publicados`, k: 'publicado' };
     const low = pend.reduce((m, x) => (STG[x.status]?.i ?? 99) < (STG[m.status]?.i ?? 99) ? x : m, pend[0]); return { l: `${STG[low.status]?.label || low.status} · ${p.length - pend.length}/${p.length} publicados`, k: low.status }; };
   $('#oldInicio').innerHTML = `<div>
@@ -2498,7 +2517,7 @@ function editTpl(t0) {
 const OPS_G = [['ideia', 'Pauta e copy', ['pauta', 'copy'], '#4F5BD5'], ['prod', 'Produção e revisão', ['producao', 'edicao', 'revisao'], '#E8743B'], ['cli', 'Aguardando o cliente', CLIENT_STAGES, '#F5C518'], ['ag', 'Agendar e agendado', ['agendar', 'agendado'], '#2FA37A'], ['pub', 'Publicado', ['publicado'], '#6F8796']];
 async function opsLoad() {
   const a = iso(firstOfMonth(new Date()));
-  const r = await sb.from('posts').select('id,client_id,title,format,status,publish_date,needs_changes').or(`publish_date.is.null,publish_date.gte.${a},status.neq.publicado`).order('publish_date');
+  const r = await sb.from('posts').select('id,client_id,title,format,status,publish_date,needs_changes').or(`publish_date.is.null,publish_date.gte.${a},status.neq.publicado`).neq('status', 'cancelado').order('publish_date');
   if (r.error) throw r.error; return r.data || [];
 }
 function opsGo(w) { if (w === 'tarefas') { F.ttab = 'lista'; setView('tarefas'); } else if (w === 'aprov') { F.atab = 'aprov'; setView('agencia'); } else if (w === 'geral') { S.tab = 'geral'; try { localStorage.setItem('gestor.tab', 'geral'); } catch (_) {} setView('clientes'); } }
