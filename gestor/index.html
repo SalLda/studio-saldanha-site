@@ -373,6 +373,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chip2{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}.chip2.on{background:#1F1C17;color:#fff;border-color:#1F1C17}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:10px}.gcard{text-align:left;cursor:pointer;margin-top:0;display:block}.gnum{font-family:var(--serif);font-size:34px;line-height:1.1;margin:2px 0 4px}.gnum span{font-family:var(--sans,inherit);font-size:15px;color:var(--faint);margin-left:8px}.gcard h3{font-size:16px;font-weight:600}.sect .btn.small{float:right;margin-top:-4px}.sect.first{border-top:0;margin-top:6px;padding-top:0}.lcard .badge{margin-top:4px;display:inline-block}
+.lcard.drag{opacity:.4}.lcol.over{outline:2px dashed var(--amber,#E7B64A);outline-offset:-2px;background:#fff7e0}.lcard{cursor:grab;user-select:none}.lcard:active{cursor:grabbing}.lcol{min-height:220px}.seg #segAdd{border-style:dashed;color:var(--dim)}
 .lgrid{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;overflow-x:auto}
 .lcol{background:var(--bg3);border-radius:14px;padding:10px;min-height:120px}.lh{font-weight:600;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between}.lh span{color:var(--faint)}
 .lcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer}.lcard b{display:block;font-size:14px}
@@ -2692,16 +2693,27 @@ function viewOffers() {
   <div class="sect">Ofertas</div>
   <div class="ogrid">${F.offers.map(o => `<button type="button" class="card ocard" data-off="${o.id}"><span class="sub">${esc(o.unit || '')}</span><b class="price">${BRL(o.price)}</b><h3>${esc(o.name)}</h3><p>${esc(o.description || '')}</p>${o.notes ? `<p class="sub">${esc(o.notes)}</p>` : ''}</button>`).join('')}</div>
   <div class="sect">Pipeline <button type="button" class="btn small" id="segEdit">Segmentos</button></div>
-  <div class="row" style="margin:8px 0 10px"><div class="seg" id="segS">${segs.map(s => `<button type="button" data-s="${esc(s)}" class="${seg === s ? 'on' : ''}">${esc(s)}</button>`).join('')}</div></div>
-  <div class="lgrid">${LEADST.map(([k, l]) => `<div class="lcol"><div class="lh">${l} <span>${L.filter(x => x.status === k).length}</span></div>${L.filter(x => x.status === k).map(x => { const of = F.offers.find(o => o.id === x.offer_id); return `<button type="button" class="lcard" data-lead="${x.id}"><b>${esc(x.name)}</b><span class="sub">${esc([x.segment, of?.name].filter(Boolean).join(' · '))}${x.last_contact ? ' · ' + fmtDm(x.last_contact) : ''}</span>${x.client_id ? '<span class="badge">Cliente</span>' : ''}</button>`; }).join('') || '<div class="empty sm">–</div>'}</div>`).join('')}</div>
+  <div class="row" style="margin:8px 0 10px"><div class="seg" id="segS">${segs.map(s => `<button type="button" data-s="${esc(s)}" class="${seg === s ? 'on' : ''}">${esc(s)}</button>`).join('')}<button type="button" id="segAdd">+ Segmento</button></div></div>
+  <div class="lgrid">${LEADST.map(([k, l]) => `<div class="lcol" data-col="${k}"><div class="lh">${l} <span>${L.filter(x => x.status === k).length}</span></div>${L.filter(x => x.status === k).map(x => { const of = F.offers.find(o => o.id === x.offer_id); return `<div class="lcard" role="button" tabindex="0" draggable="true" data-lead="${x.id}"><b>${esc(x.name)}</b><span class="sub">${esc([x.segment, of?.name].filter(Boolean).join(' · '))}${x.last_contact ? ' · ' + fmtDm(x.last_contact) : ''}</span>${x.client_id ? '<span class="badge">Cliente</span>' : ''}</div>`; }).join('') || '<div class="empty sm">–</div>'}</div>`).join('')}</div>
   <div class="sect">Modelos</div>
   <div class="ogrid"><div class="card ocard" style="cursor:default"><h3>Proposta comercial</h3><p>Identidade do omatsaldanha.com. Preenche com os dados do lead e abre pronta para salvar em PDF.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="proposta">Gerar</button></div></div>
   <div class="card ocard" style="cursor:default"><h3>Proposta de fotos</h3><p>Ensaio para pessoa física: mosaico de fotos editável, 5 horas de trabalho, brinde, adicionais e link de pagamento em 5x.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="fotos">Gerar</button></div></div>
   <div class="card ocard" style="cursor:default"><h3>Onboarding</h3><p>Boas-vindas, recap, cronograma, o que precisamos do cliente e canais. Datas calculadas a partir do início.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="onboarding">Gerar</button></div></div></div></div>`;
   $('#addOffer').onclick = () => openOffer(); $('#addLead').onclick = () => openLead(); $('#addGoal').onclick = () => openGoal(); $('#segEdit').onclick = openSegs;
+  $('#segAdd').onclick = async () => { const n = (prompt('Nome do novo segmento') || '').trim(); if (!n) return; if (!allSegs().some(x => x.toLowerCase() === n.toLowerCase())) await saveSet('comercial', { ...(F.set.comercial || {}), goals: COM().goals, segs: [...COM().segs, n] }); F.seg = n; viewOffers(); };
+  $$('.lcard[data-lead]').forEach(c => { c.onkeydown = e => { if (e.key === 'Enter') c.click(); }; c.ondragstart = e => { e.dataTransfer.setData('text/plain', c.dataset.lead); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); }; c.ondragend = () => { c.classList.remove('drag'); $$('.lcol').forEach(x => x.classList.remove('over')); }; });
+  $$('.lcol[data-col]').forEach(col => { col.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('over'); }; col.ondragleave = e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); }; col.ondrop = e => { e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if (id) moveLead(id, col.dataset.col); }; });
   $$('[data-off]').forEach(b => b.onclick = () => openOffer(F.offers.find(o => o.id === b.dataset.off))); $$('[data-lead]').forEach(b => b.onclick = () => openLead(F.leads.find(l => l.id === b.dataset.lead)));
   $$('[data-goal]').forEach(b => b.onclick = () => openGoal(COM().goals.find(g => g.id === b.dataset.goal))); $$('[data-gen]').forEach(b => b.onclick = () => openGen(b.dataset.gen, {}));
   $$('#segS [data-s]').forEach(b => b.onclick = () => { F.seg = b.dataset.s; viewOffers(); });
+}
+async function moveLead(id, st) {
+  const l = F.leads.find(x => x.id === id); if (!l || l.status === st) return;
+  const prev = { status: l.status, last_contact: l.last_contact };
+  const row = { status: st, last_contact: l.last_contact || (prev.status === 'novo' ? todayS() : null) };
+  Object.assign(l, row); viewOffers();
+  const { error } = await sb.from('leads').update(row).eq('id', id); if (error) { Object.assign(l, prev); viewOffers(); return fail(error); }
+  if (st === 'fechado' && !l.client_id && confirm('Fechou! Criar o cliente e abrir o onboarding agora?')) convertLead(l);
 }
 function openSegs() {
   const d = modal(`<h2>Segmentos</h2><p class="sub">Um por linha. Aparecem como filtro do pipeline e como opção ao criar lead.</p><textarea name="segs" rows="6">${esc(COM().segs.join('\n'))}</textarea>
