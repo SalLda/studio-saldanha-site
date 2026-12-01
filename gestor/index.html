@@ -372,6 +372,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .ocard .price{font-family:var(--serif);font-size:30px;display:block;margin:2px 0 4px}.ocard h3{font-size:18px}.ocard p{margin:6px 0 0;color:var(--dim);font-size:14px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chip2{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}.chip2.on{background:#1F1C17;color:#fff;border-color:#1F1C17}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:10px}.gcard{text-align:left;cursor:pointer;margin-top:0;display:block}.gnum{font-family:var(--serif);font-size:34px;line-height:1.1;margin:2px 0 4px}.gnum span{font-family:var(--sans,inherit);font-size:15px;color:var(--faint);margin-left:8px}.gcard h3{font-size:16px;font-weight:600}.sect .btn.small{float:right;margin-top:-4px}.sect.first{border-top:0;margin-top:6px;padding-top:0}.lcard .badge{margin-top:4px;display:inline-block}
 .lgrid{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;overflow-x:auto}
 .lcol{background:var(--bg3);border-radius:14px;padding:10px;min-height:120px}.lh{font-weight:600;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between}.lh span{color:var(--faint)}
 .lcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer}.lcard b{display:block;font-size:14px}
@@ -694,6 +695,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 <script src="/gestor/vendor/papaparse.min.js"></script>
 <script src="/gestor/media.js"></script>
 <script src="/gestor/faces.js"></script>
+<script src="/gestor/modelos.js"></script>
 <script>
 (() => {
 const CFG = window.GESTOR_CFG || { url: 'https://uwpbvolvzftrcnjuwoao.supabase.co', key: 'sb_publishable_Yfi_WJXhCwcNJ0DvklVjfA_Uz3RVOBu' }; // chave pública: dados protegidos por login + RLS
@@ -1710,7 +1712,7 @@ function relDay(s) { const n = dayDiff(s); const d = pd(s); const dd = pad(d.get
 const PAYL = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', ambos: 'Pix ou crédito' };
 const SCOPEL = { pj: 'PJ', pf: 'Pessoa física' };
 const KINDL = { cliente: 'Cliente', prospect: 'Prospecto', pessoal: 'Pessoal' };
-const DOCK = { conversa_inicial: 'Conversa inicial', proposta: 'Proposta comercial', contrato: 'Contrato', briefing: 'Reunião de briefing', onboarding: 'Onboarding', outro: 'Outro' };
+const DOCK = { conversa_inicial: 'Conversa inicial', proposta: 'Proposta comercial', contrato: 'Contrato', briefing: 'Reunião de briefing', onboarding: 'Onboarding', entregaveis: 'Entregáveis', outro: 'Outro' };
 const ONB = [['conversa', 'Conversa inicial feita'], ['proposta', 'Proposta enviada'], ['contrato', 'Contrato assinado e salvo'], ['briefing', 'Reunião de briefing feita'], ['acessos', 'Acessos recebidos (Instagram, Meta, Drive)'], ['identidade', 'Identidade visual / Fundação'], ['calendario', 'Primeiro calendário aprovado'], ['link', 'Link de aprovação enviado']];
 const LEADST = [['novo', 'Novo'], ['contatado', 'Contatado'], ['respondeu', 'Respondeu'], ['fechado', 'Fechado'], ['perdido', 'Perdido']];
 const NAVI = {
@@ -1722,7 +1724,7 @@ const NAVI = {
   ofertas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>',
   fotos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 };
-const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Ofertas', fotos: 'Fotos' };
+const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos' };
 
 const F = { rec: [], ent: [], debts: [], set: {}, tasks: [], tpl: [], offers: [], leads: [], docs: [], posts: [], m: firstOfMonth(new Date()), ftab: 'resumo', atab: 'resumo', ttab: 'resumo', scope: 'todos', sel: null, ready: false };
 
@@ -2614,13 +2616,14 @@ function agClientes(el) {
   $$('[data-open]', el).forEach(b => b.onclick = () => openClientSheet(S.clients.find(c => c.id === b.dataset.open)));
 }
 function openClientSheet(c) {
-  const o = { ...(c.onboarding || {}) }; const docs = F.docs.filter(d => d.client_id === c.id);
+  const o = { ...(c.onboarding || {}) }; Object.keys(docTicks(c.id)).forEach(k => { o[k] = true; }); const docs = F.docs.filter(d => d.client_id === c.id);
   const d = modal(`<div class="row">${avatar(c)}<div><h2>${esc(c.name)}</h2><span class="sub">${esc(c.niche || '')}</span></div></div>
    <div class="fr3"><div><label>Tipo</label><select name="kind">${opts(Object.entries(KINDL), c.kind || 'cliente')}</select></div><div><label>Valor mensal (R$)</label><input name="fee" value="${c.monthly_fee != null ? String(c.monthly_fee).replace('.', ',') : ''}"></div><div><label>Aprovação</label><button type="button" class="btn small" id="cLink" style="width:100%;margin-top:0">Copiar link</button></div></div>
    <div class="sect">Onboarding</div>${ONB.map(([k, l]) => `<label class="trow" style="margin:0"><input type="checkbox" data-o="${k}" ${o[k] ? 'checked' : ''}><div><b>${l}</b></div></label>`).join('')}
    <div class="sect">Documentos</div>${docs.map(x => `<button type="button" class="rrow" data-doc="${x.id}"><div><b>${esc(x.title)}</b><span class="sub">${DOCK[x.kind]}${x.doc_date ? ' · ' + pd(x.doc_date).toLocaleDateString('pt-BR') : ''}</span></div></button>`).join('') || '<div class="empty">Nenhum documento ainda.</div>'}
+   <div class="row" style="margin-top:8px"><button type="button" class="btn small" id="gProp">Gerar proposta</button><button type="button" class="btn small" id="gOnb">Gerar onboarding</button></div>
    <div class="mact"><button type="button" class="btn" id="cDoc">+ Documento</button><div class="sp"></div><button type="button" class="btn" id="cClose">Fechar</button><button type="button" class="btn primary" id="cSave">Salvar</button></div>`, true); const f = d.querySelector('form');
-  d.querySelector('#cClose').onclick = () => d.close(); d.querySelector('#cDoc').onclick = () => { d.close(); openDoc({ client_id: c.id }); };
+  d.querySelector('#cClose').onclick = () => d.close(); d.querySelector('#gProp').onclick = () => { d.close(); openGen('proposta', { client_id: c.id }); }; d.querySelector('#gOnb').onclick = () => { d.close(); openGen('onboarding', { client_id: c.id }); }; d.querySelector('#cDoc').onclick = () => { d.close(); openDoc({ client_id: c.id }); };
   d.querySelector('#cLink').onclick = () => { const u = location.origin + '/gestor/aprovar.html?c=' + c.share_token; navigator.clipboard?.writeText(u).then(() => toast('Link de aprovação copiado'), () => prompt('Copie o link:', u)); };
   d.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => { d.close(); openDoc(F.docs.find(x => x.id === b.dataset.doc)); });
   d.querySelectorAll('[data-o]').forEach(i => i.onchange = () => { o[i.dataset.o] = i.checked; });
@@ -2633,10 +2636,11 @@ function agDocs(el) {
   const kinds = Object.entries(DOCK); const cur = F.dk || 'todos';
   const L = F.docs.filter(d => cur === 'todos' || d.kind === cur);
   el.innerHTML = `<div class="chips"><button class="chip2 ${cur === 'todos' ? 'on' : ''}" data-k="todos">Todos</button>${kinds.map(([k, l]) => `<button class="chip2 ${cur === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
-   <div class="card">${L.map(x => { const c = S.clients.find(y => y.id === x.client_id); return `<button class="rrow" data-doc="${x.id}"><div><b>${esc(x.title)}</b><span class="sub">${esc(c?.name || 'Sem cliente')} · ${DOCK[x.kind]}${x.doc_date ? ' · ' + pd(x.doc_date).toLocaleDateString('pt-BR') : ''}</span></div>${x.file_path ? '<span class="badge">Arquivo</span>' : ''}${x.url ? '<span class="badge">Link</span>' : ''}</button>`; }).join('') || '<div class="empty">Nenhum documento. Use "+ Documento" para guardar contrato, proposta, briefing ou anotações da conversa inicial.</div>'}</div>`;
+   <div class="card">${L.map(x => { const c = S.clients.find(y => y.id === x.client_id); return `<button class="rrow" data-doc="${x.id}"><div><b>${esc(x.title)}</b><span class="sub">${esc(c?.name || 'Sem cliente')} · ${DOCK[x.kind]}${x.doc_date ? ' · ' + pd(x.doc_date).toLocaleDateString('pt-BR') : ''}</span></div>${isModelDoc(x) ? '<span class="badge">Modelo</span>' : ''}${x.file_path ? '<span class="badge">Arquivo</span>' : ''}${x.url ? '<span class="badge">Link</span>' : ''}</button>`; }).join('') || '<div class="empty">Nenhum documento. Use "+ Documento" para guardar contrato, proposta, briefing ou anotações da conversa inicial.</div>'}</div>`;
   $$('.chip2', el).forEach(b => b.onclick = () => { F.dk = b.dataset.k; viewAgency(); }); $$('[data-doc]', el).forEach(b => b.onclick = () => openDoc(F.docs.find(x => x.id === b.dataset.doc)));
 }
 function openDoc(d0) {
+  if (d0 && isModelDoc(d0)) return openGen(modelMeta(d0).modelo, { doc: d0 });
   const x = d0 || { kind: 'contrato', doc_date: todayS() }; let file = null;
   const d = modal(`<h2>${x.id ? 'Editar documento' : 'Novo documento'}</h2>
    <div class="fr"><div><label>Cliente</label><select name="client_id"><option value="">Sem cliente</option>${S.clients.map(c => `<option value="${c.id}" ${c.id === x.client_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>Tipo</label><select name="kind">${opts(Object.entries(DOCK), x.kind)}</select></div></div>
@@ -2653,7 +2657,7 @@ function openDoc(d0) {
     if (file) { const p = `${S.user.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`; const up = await sb.storage.from('agency-docs').upload(p, file); if (up.error) return fail(up.error); fp = p; }
     const row = { client_id: f.client_id.value || null, kind: f.kind.value, title: f.title.value.trim(), doc_date: f.doc_date.value || null, url: f.url.value.trim() || null, file_path: fp, notes: f.notes.value.trim() || null };
     const q = x.id ? sb.from('agency_docs').update(row).eq('id', x.id).select() : sb.from('agency_docs').insert(row).select(); const { data, error } = await q; if (error) return fail(error);
-    if (x.id) Object.assign(F.docs.find(y => y.id === x.id), data[0]); else F.docs.unshift(data[0]); d.close(); toast('Documento salvo'); rerenderView(); };
+    if (x.id) Object.assign(F.docs.find(y => y.id === x.id), data[0]); else F.docs.unshift(data[0]); if (row.client_id) await syncOnb(row.client_id); d.close(); toast('Documento salvo'); rerenderView(); };
 }
 function agAprov(el) {
   el.innerHTML = `<div class="card"><p class="sub" style="margin-top:0">Um link por cliente. Nele o cliente acompanha pautas, copies e criativos do mês em tempo real e aprova ou pede ajuste.</p>${S.clients.filter(c => (c.kind || 'cliente') !== 'prospect').map(c => { const u = location.origin + '/gestor/aprovar.html?c=' + c.share_token; return `<div class="rrow" style="cursor:default"><div class="row">${avatar(c)}<div><b>${esc(c.name)}</b><span class="sub">${S.unseen[c.id] ? S.unseen[c.id] + ' resposta(s) nova(s) do cliente' : 'sem novidades'}</span></div></div><button class="btn small" data-copy="${esc(u)}">Copiar link</button><a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">Abrir</a><button class="btn small primary" data-cl2="${c.id}">Conteúdo</button></div>`; }).join('')}</div>`;
@@ -2661,20 +2665,66 @@ function agAprov(el) {
   $$('[data-cl2]', el).forEach(b => b.onclick = () => { S.tab = b.dataset.cl2; setView('clientes'); });
 }
 
-// ---------- ofertas ----------
+// ---------- comercial: metas, ofertas, pipeline, modelos ----------
+const COM = () => { const c = F.set.comercial || {}; return { goals: c.goals || [], segs: c.segs || ['Psicóloga'] }; };
+const allSegs = () => [...new Set([...COM().segs, ...F.leads.map(l => l.segment).filter(Boolean)])];
+const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+function goalProg(g) {
+  const st = g.per === 'mes' ? iso(firstOfMonth(new Date())) : iso(weekStart());
+  return F.leads.filter(l => (!g.offer || l.offer_id === g.offer) && (!g.seg || l.segment === g.seg) && l.last_contact && l.last_contact >= st && (g.met === 'fechados' ? l.status === 'fechado' : l.status !== 'novo')).length;
+}
+const isModelDoc = x => /^\{"modelo":/.test(x?.notes || '');
+const modelMeta = x => { try { return JSON.parse(x.notes); } catch { return {}; } };
+const ONBDOC = { conversa_inicial: 'conversa', proposta: 'proposta', contrato: 'contrato', briefing: 'briefing' };
+const docTicks = cid => { const t = {}; F.docs.filter(d => d.client_id === cid && !isModelDoc(d)).forEach(d => { if (ONBDOC[d.kind]) t[ONBDOC[d.kind]] = true; }); return t; };
+async function syncOnb(cid) {
+  const c = S.clients.find(x => x.id === cid); if (!c) return; const o = { ...(c.onboarding || {}) }; const t = docTicks(cid); let ch = false;
+  Object.keys(t).forEach(k => { if (!o[k]) { o[k] = true; ch = true; } }); if (!ch) return;
+  const { data, error } = await sb.from('clients').update({ onboarding: o }).eq('id', cid).select(); if (!error && data[0]) Object.assign(c, data[0]);
+}
+
 function viewOffers() {
-  const seg = F.seg || 'Todos'; const segs = ['Todos', ...new Set(F.leads.map(l => l.segment).filter(Boolean))];
-  const L = F.leads.filter(l => seg === 'Todos' || l.segment === seg);
-  $('#main').innerHTML = `<div class="wrap2">${pageHead('Ofertas e leads', 'O que você vende, por quanto, e quem você está prospectando.', `<button class="btn" id="addLead">+ Lead</button><button class="btn amber" id="addOffer">+ Oferta</button>`)}
-  <div class="ogrid">${F.offers.map(o => `<button class="card ocard" data-off="${o.id}"><span class="sub">${esc(o.unit || '')}</span><b class="price">${BRL(o.price)}</b><h3>${esc(o.name)}</h3><p>${esc(o.description || '')}</p>${o.notes ? `<p class="sub">${esc(o.notes)}</p>` : ''}</button>`).join('')}</div>
-  <details class="fold" data-k="of-leads"><summary>Pipeline de leads</summary><div style="padding:10px 12px 14px"><div class="row" style="margin:0 0 10px"><div class="sp"></div><div class="seg" id="segS">${segs.map(s => `<button type="button" data-s="${esc(s)}" class="${seg === s ? 'on' : ''}">${esc(s)}</button>`).join('')}</div></div>
-  <div class="lgrid">${LEADST.map(([k, l]) => `<div class="lcol"><div class="lh">${l} <span>${L.filter(x => x.status === k).length}</span></div>${L.filter(x => x.status === k).map(x => `<button class="lcard" data-lead="${x.id}"><b>${esc(x.name)}</b><span class="sub">${esc(x.segment || '')}${x.last_contact ? ' · ' + fmtDm(x.last_contact) : ''}</span></button>`).join('') || '<div class="empty sm">–</div>'}</div>`).join('')}</div></div></details></div>`;
-  $('#addOffer').onclick = () => openOffer(); $('#addLead').onclick = () => openLead(); $$('[data-off]').forEach(b => b.onclick = () => openOffer(F.offers.find(o => o.id === b.dataset.off))); $$('[data-lead]').forEach(b => b.onclick = () => openLead(F.leads.find(l => l.id === b.dataset.lead)));
+  const seg = F.seg || 'Todos'; const segs = ['Todos', ...allSegs()];
+  const L = F.leads.filter(l => seg === 'Todos' || l.segment === seg); const G = COM().goals;
+  $('#main').innerHTML = `<div class="wrap2">${pageHead('Comercial', 'Metas, ofertas, pipeline e modelos de documento.', `<button class="btn" id="addLead">+ Lead</button><button class="btn amber" id="addOffer">+ Oferta</button>`)}
+  <div class="sect first">Metas <button type="button" class="btn small" id="addGoal">+ Meta</button></div>
+  <div class="ggrid">${G.map(g => { const n = goalProg(g), pct = Math.min(100, g.alvo ? n / g.alvo * 100 : 0); return `<button type="button" class="card gcard" data-goal="${g.id}"><span class="sub">${g.per === 'mes' ? 'No mês' : 'Na semana'}</span><div class="gnum"><b>${n}</b><span>de ${g.alvo}</span></div><h3>${esc(g.nome)}</h3><div class="bar"><i style="width:${pct}%"></i></div></button>`; }).join('') || '<div class="empty">Sem metas. Ex.: 10 leads chamados na semana para Identidade Visual.</div>'}</div>
+  <div class="sect">Ofertas</div>
+  <div class="ogrid">${F.offers.map(o => `<button type="button" class="card ocard" data-off="${o.id}"><span class="sub">${esc(o.unit || '')}</span><b class="price">${BRL(o.price)}</b><h3>${esc(o.name)}</h3><p>${esc(o.description || '')}</p>${o.notes ? `<p class="sub">${esc(o.notes)}</p>` : ''}</button>`).join('')}</div>
+  <div class="sect">Pipeline <button type="button" class="btn small" id="segEdit">Segmentos</button></div>
+  <div class="row" style="margin:8px 0 10px"><div class="seg" id="segS">${segs.map(s => `<button type="button" data-s="${esc(s)}" class="${seg === s ? 'on' : ''}">${esc(s)}</button>`).join('')}</div></div>
+  <div class="lgrid">${LEADST.map(([k, l]) => `<div class="lcol"><div class="lh">${l} <span>${L.filter(x => x.status === k).length}</span></div>${L.filter(x => x.status === k).map(x => { const of = F.offers.find(o => o.id === x.offer_id); return `<button type="button" class="lcard" data-lead="${x.id}"><b>${esc(x.name)}</b><span class="sub">${esc([x.segment, of?.name].filter(Boolean).join(' · '))}${x.last_contact ? ' · ' + fmtDm(x.last_contact) : ''}</span>${x.client_id ? '<span class="badge">Cliente</span>' : ''}</button>`; }).join('') || '<div class="empty sm">–</div>'}</div>`).join('')}</div>
+  <div class="sect">Modelos</div>
+  <div class="ogrid"><div class="card ocard" style="cursor:default"><h3>Proposta comercial</h3><p>Identidade do omatsaldanha.com. Preenche com os dados do lead e abre pronta para salvar em PDF.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="proposta">Gerar</button></div></div>
+  <div class="card ocard" style="cursor:default"><h3>Proposta de fotos</h3><p>Ensaio para pessoa física: mosaico de fotos editável, 5 horas de trabalho, brinde, adicionais e link de pagamento em 5x.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="fotos">Gerar</button></div></div>
+  <div class="card ocard" style="cursor:default"><h3>Onboarding</h3><p>Boas-vindas, recap, cronograma, o que precisamos do cliente e canais. Datas calculadas a partir do início.</p><div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-gen="onboarding">Gerar</button></div></div></div></div>`;
+  $('#addOffer').onclick = () => openOffer(); $('#addLead').onclick = () => openLead(); $('#addGoal').onclick = () => openGoal(); $('#segEdit').onclick = openSegs;
+  $$('[data-off]').forEach(b => b.onclick = () => openOffer(F.offers.find(o => o.id === b.dataset.off))); $$('[data-lead]').forEach(b => b.onclick = () => openLead(F.leads.find(l => l.id === b.dataset.lead)));
+  $$('[data-goal]').forEach(b => b.onclick = () => openGoal(COM().goals.find(g => g.id === b.dataset.goal))); $$('[data-gen]').forEach(b => b.onclick = () => openGen(b.dataset.gen, {}));
   $$('#segS [data-s]').forEach(b => b.onclick = () => { F.seg = b.dataset.s; viewOffers(); });
 }
+function openSegs() {
+  const d = modal(`<h2>Segmentos</h2><p class="sub">Um por linha. Aparecem como filtro do pipeline e como opção ao criar lead.</p><textarea name="segs" rows="6">${esc(COM().segs.join('\n'))}</textarea>
+   <div class="mact"><div class="sp"></div><button type="button" class="btn" id="sCancel">Cancelar</button><button type="button" class="btn primary" id="sSave">Salvar</button></div>`);
+  d.querySelector('#sCancel').onclick = () => d.close();
+  d.querySelector('#sSave').onclick = async () => { const segs = [...new Set(d.querySelector('[name=segs]').value.split('\n').map(s => s.trim()).filter(Boolean))]; await saveSet('comercial', { ...COM(), segs }); d.close(); rerenderView(); };
+}
+function openGoal(g0) {
+  const g = g0 || { nome: '', alvo: 10, per: 'semana', met: 'chamados' }; const d = modal(`<h2>${g0 ? 'Editar meta' : 'Nova meta'}</h2>
+   <label>Nome</label><input name="nome" value="${esc(g.nome)}" placeholder="Leads chamados, ID Visual" required>
+   <div class="fr3"><div><label>Quantos</label><input name="alvo" type="number" min="1" value="${g.alvo}"></div><div><label>Período</label><select name="per">${opts([['semana', 'Por semana'], ['mes', 'Por mês']], g.per)}</select></div><div><label>Conta</label><select name="met">${opts([['chamados', 'Leads chamados'], ['fechados', 'Leads fechados']], g.met)}</select></div></div>
+   <div class="fr"><div><label>Oferta</label><select name="offer"><option value="">Qualquer</option>${F.offers.map(o => `<option value="${o.id}" ${o.id === g.offer ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div><div><label>Segmento</label><select name="seg"><option value="">Qualquer</option>${allSegs().map(s => `<option ${s === g.seg ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+   <p class="sub">Um lead conta como chamado quando sai de Novo e tem data de último contato dentro do período.</p>
+   <div class="mact">${g0 ? '<button type="button" class="btn danger" id="gDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="gCancel">Cancelar</button><button type="button" class="btn primary" id="gSave">Salvar</button></div>`); const f = d.querySelector('form');
+  d.querySelector('#gCancel').onclick = () => d.close();
+  if (g0) d.querySelector('#gDel').onclick = async () => { if (!confirm('Excluir esta meta?')) return; await saveSet('comercial', { ...COM(), goals: COM().goals.filter(x => x.id !== g0.id) }); d.close(); rerenderView(); };
+  d.querySelector('#gSave').onclick = async () => { if (!f.nome.value.trim()) return toast('Dê um nome');
+    const row = { id: g0?.id || rnd(8), nome: f.nome.value.trim(), alvo: Math.max(1, +f.alvo.value || 1), per: f.per.value, met: f.met.value, offer: f.offer.value || null, seg: f.seg.value || null };
+    await saveSet('comercial', { ...COM(), goals: g0 ? COM().goals.map(x => x.id === g0.id ? row : x) : [...COM().goals, row] }); d.close(); rerenderView(); };
+}
 function openOffer(o0) {
-  const o = o0 || {}; const d = modal(`<h2>${o.id ? 'Editar oferta' : 'Nova oferta'}</h2><label>Nome</label><input name="name" value="${esc(o.name || '')}" required><div class="fr"><div><label>Preço (R$)</label><input name="price" value="${o.price != null ? String(o.price).replace('.', ',') : ''}"></div><div><label>Unidade</label><input name="unit" value="${esc(o.unit || '')}" placeholder="por foto, por mês"></div></div>
-   <label>Descrição</label><textarea name="description" rows="3">${esc(o.description || '')}</textarea><label>Notas e metas</label><textarea name="notes" rows="3">${esc(o.notes || '')}</textarea>
+  const o = o0 || {}; const d = modal(`<h2>${o.id ? 'Editar oferta' : 'Nova oferta'}</h2><label>Nome</label><input name="name" value="${esc(o.name || '')}" required><div class="fr"><div><label>Preço (R$)</label><input name="price" value="${o.price != null ? String(o.price).replace('.', ',') : ''}"></div><div><label>Unidade</label><input name="unit" value="${esc(o.unit || '')}" placeholder="por foto, por mês, valor fechado"></div></div>
+   <label>Descrição</label><textarea name="description" rows="3">${esc(o.description || '')}</textarea><label>Notas</label><textarea name="notes" rows="3">${esc(o.notes || '')}</textarea>
    <div class="mact">${o.id ? '<button type="button" class="btn danger" id="oDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="oCancel">Cancelar</button><button type="button" class="btn primary" id="oSave">Salvar</button></div>`); const f = d.querySelector('form');
   d.querySelector('#oCancel').onclick = () => d.close();
   if (o.id) d.querySelector('#oDel').onclick = async () => { if (!confirm('Excluir esta oferta?')) return; await sb.from('offers').delete().eq('id', o.id); F.offers = F.offers.filter(x => x.id !== o.id); d.close(); rerenderView(); };
@@ -2682,16 +2732,63 @@ function openOffer(o0) {
     const q = o.id ? sb.from('offers').update(row).eq('id', o.id).select() : sb.from('offers').insert({ ...row, position: F.offers.length + 1 }).select(); const { data, error } = await q; if (error) return fail(error);
     if (o.id) Object.assign(F.offers.find(x => x.id === o.id), data[0]); else F.offers.push(data[0]); d.close(); rerenderView(); };
 }
+async function convertLead(l) {
+  const have = l.client_id && S.clients.find(c => c.id === l.client_id); if (have) return openClientSheet(have);
+  const of = F.offers.find(o => o.id === l.offer_id); const mensal = of && /m[eê]s/i.test(of.unit || '');
+  const row = { name: l.name, niche: l.segment || null, kind: 'cliente', monthly_fee: mensal ? of.price : null, onboarding: { conversa: true }, position: S.clients.length + 1 };
+  const { data, error } = await sb.from('clients').insert(row).select().single(); if (error) return fail(error);
+  const r = await sb.from('leads').update({ client_id: data.id }).eq('id', l.id); if (r.error) fail(r.error); else l.client_id = data.id;
+  for (const x of F.docs.filter(x => !x.client_id && modelMeta(x).lead === l.id)) { const u = await sb.from('agency_docs').update({ client_id: data.id }).eq('id', x.id).select(); if (!u.error) Object.assign(x, u.data[0]); }
+  await syncOnb(data.id); await loadClients(); try { renderTabs(); } catch (e) { } toast('Cliente criado. Monte o onboarding.'); rerenderView(); openClientSheet(S.clients.find(c => c.id === data.id));
+}
 function openLead(l0) {
-  const l = l0 || { status: 'novo', segment: F.seg && F.seg !== 'Todos' ? F.seg : '' }; const d = modal(`<h2>${l.id ? 'Editar lead' : 'Novo lead'}</h2><label>Nome</label><input name="name" value="${esc(l.name || '')}" required>
-   <div class="fr3"><div><label>Segmento</label><input name="segment" value="${esc(l.segment || '')}" list="segl"><datalist id="segl">${[...new Set(F.leads.map(x => x.segment).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist></div><div><label>Etapa</label><select name="status">${opts(LEADST, l.status)}</select></div><div><label>Último contato</label><input type="date" name="last_contact" value="${l.last_contact || ''}"></div></div>
+  const l = l0 || { status: 'novo', segment: F.seg && F.seg !== 'Todos' ? F.seg : '' }; const was = l.status; const ld = l.id ? F.docs.filter(x => modelMeta(x).lead === l.id || (l.client_id && x.client_id === l.client_id && isModelDoc(x))) : [];
+  const d = modal(`<h2>${l.id ? 'Editar lead' : 'Novo lead'}</h2><label>Nome</label><input name="name" value="${esc(l.name || '')}" required>
+   <div class="fr3"><div><label>Segmento</label><input name="segment" value="${esc(l.segment || '')}" list="segl"><datalist id="segl">${allSegs().map(s => `<option value="${esc(s)}">`).join('')}</datalist></div><div><label>Etapa</label><select name="status">${opts(LEADST, l.status)}</select></div><div><label>Último contato</label><input type="date" name="last_contact" value="${l.last_contact || ''}"></div></div>
    <label>Oferta</label><select name="offer_id"><option value="">Nenhuma</option>${F.offers.map(o => `<option value="${o.id}" ${o.id === l.offer_id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select><label>Notas</label><textarea name="notes" rows="3">${esc(l.notes || '')}</textarea>
-   <div class="mact">${l.id ? '<button type="button" class="btn danger" id="lDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="lCancel">Cancelar</button><button type="button" class="btn primary" id="lSave">Salvar</button></div>`); const f = d.querySelector('form');
+   ${l.id ? `<div class="sect">Documentos</div>${ld.map(x => `<button type="button" class="rrow" data-doc="${x.id}"><div><b>${esc(x.title)}</b><span class="sub">${DOCK[x.kind]}</span></div></button>`).join('')}<div class="row" style="margin-top:8px"><button type="button" class="btn small" id="lProp">Gerar proposta</button>${l.client_id ? '<button type="button" class="btn small" id="lFicha">Abrir ficha do cliente</button>' : '<button type="button" class="btn small" id="lConv">Converter em cliente</button>'}</div>` : ''}
+   <div class="mact">${l.id ? '<button type="button" class="btn danger" id="lDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="lCancel">Cancelar</button><button type="button" class="btn primary" id="lSave">Salvar</button></div>`, true); const f = d.querySelector('form');
   d.querySelector('#lCancel').onclick = () => d.close();
-  if (l.id) d.querySelector('#lDel').onclick = async () => { if (!confirm('Excluir este lead?')) return; await sb.from('leads').delete().eq('id', l.id); F.leads = F.leads.filter(x => x.id !== l.id); d.close(); rerenderView(); };
-  d.querySelector('#lSave').onclick = async () => { if (!f.name.value.trim()) return; const row = { name: f.name.value.trim(), segment: f.segment.value.trim() || null, status: f.status.value, last_contact: f.last_contact.value || null, offer_id: f.offer_id.value || null, notes: f.notes.value.trim() || null };
+  d.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => { d.close(); openDoc(F.docs.find(x => x.id === b.dataset.doc)); });
+  if (l.id) {
+    d.querySelector('#lProp').onclick = () => { d.close(); openGen('proposta', { lead_id: l.id }); };
+    d.querySelector(l.client_id ? '#lFicha' : '#lConv').onclick = () => { d.close(); convertLead(l); };
+    d.querySelector('#lDel').onclick = async () => { if (!confirm('Excluir este lead?')) return; await sb.from('leads').delete().eq('id', l.id); F.leads = F.leads.filter(x => x.id !== l.id); d.close(); rerenderView(); };
+  }
+  d.querySelector('#lSave').onclick = async () => { if (!f.name.value.trim()) return; const st = f.status.value;
+    const row = { name: f.name.value.trim(), segment: f.segment.value.trim() || null, status: st, last_contact: f.last_contact.value || (st !== 'novo' && was === 'novo' ? todayS() : null), offer_id: f.offer_id.value || null, notes: f.notes.value.trim() || null };
     const q = l.id ? sb.from('leads').update(row).eq('id', l.id).select() : sb.from('leads').insert(row).select(); const { data, error } = await q; if (error) return fail(error);
-    if (l.id) Object.assign(F.leads.find(x => x.id === l.id), data[0]); else F.leads.push(data[0]); d.close(); rerenderView(); };
+    let cur; if (l.id) { cur = Object.assign(F.leads.find(x => x.id === l.id), data[0]); } else { cur = data[0]; F.leads.push(cur); }
+    d.close(); rerenderView();
+    if (st === 'fechado' && was !== 'fechado' && !cur.client_id && confirm('Fechou! Criar o cliente e abrir o onboarding agora?')) convertLead(cur); };
+}
+
+// ---------- modelos: proposta e onboarding gerados dentro do Gestor ----------
+const GEN_SKIP = ['cliente', 'contato', 'inicio', 'entrega', 'data', 'marcos', 'citacao', 'citacaoPor', 'frase', 'preco', 'cartao', 'linkPag'];
+function openGen(kind, o = {}) {
+  const M = window.MODELOS && window.MODELOS[kind]; if (!M) return toast('Modelos não carregaram. Recarregue a página.');
+  const doc = o.doc || null; const meta = doc ? modelMeta(doc) : {};
+  const cl = S.clients.find(c => c.id === (o.client_id || doc?.client_id)); const lead = F.leads.find(l => l.id === (o.lead_id || meta.lead)) || (cl && F.leads.find(l => l.client_id === cl.id)); const of = lead && F.offers.find(x => x.id === lead.offer_id);
+  const ctx = { cliente: cl?.name || lead?.name || '', preco: of?.price || 900 };
+  const base = () => ({ ...M.padrao(ctx), ...(((F.set.modelos || {})[kind]) || {}), ...(kind === 'onboarding' ? { marcos: M.padrao(ctx).marcos } : {}), cliente: ctx.cliente || M.padrao(ctx).cliente });
+  const vals = doc && meta.campos ? meta.campos : base();
+  const fld = ([k, l, t, n]) => `<label>${esc(l)}</label>${t === 'area' ? `<textarea data-k="${k}" rows="${n || 3}">${esc(vals[k] ?? '')}</textarea>` : `<input data-k="${k}" value="${esc(vals[k] ?? '')}">`}`;
+  const d = modal(`<h2>${doc ? 'Editar' : 'Gerar'} ${esc(M.titulo.toLowerCase())}</h2>
+   <div class="fr"><div><label>Cliente</label><select id="gCl"><option value="">Sem cliente</option>${S.clients.map(c => `<option value="${c.id}" ${c.id === (cl?.id || '') ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>Começar de</label><div class="row"><select id="gPre" style="flex:1"><option value="">Escolher</option><option value="__pad">Padrão</option>${Object.keys(M.presets || {}).map(k => `<option>${esc(k)}</option>`).join('')}</select><button type="button" class="btn small" id="gApply">Aplicar</button></div></div></div>
+   <div id="gFields">${M.campos.map(fld).join('')}</div>
+   <p class="sub">Use *asteriscos* para pôr um trecho em dourado nos títulos. Em listas, separe as partes com | e os itens com ponto e vírgula.</p>
+   <div class="mact">${doc ? '<button type="button" class="btn danger" id="gDel">Excluir</button>' : ''}<button type="button" class="btn" id="gDef">Usar como padrão</button><div class="sp"></div><button type="button" class="btn" id="gClose">Fechar</button><button type="button" class="btn" id="gSave">Salvar no cliente</button><button type="button" class="btn primary" id="gView">Abrir e salvar PDF</button></div>`, true);
+  const read = () => { const v = {}; M.campos.forEach(([k]) => { v[k] = d.querySelector(`[data-k="${k}"]`).value; }); if ('preco' in v) { const p = money(v.preco); v.preco = isFinite(p) ? p : 0; } return v; };
+  const put = v => M.campos.forEach(([k]) => { const e = d.querySelector(`[data-k="${k}"]`); if (e) e.value = v[k] ?? ''; });
+  d.querySelector('#gClose').onclick = () => d.close();
+  d.querySelector('#gApply').onclick = () => { const p = d.querySelector('#gPre').value; if (!p) return; const cur = read(); const nv = p === '__pad' ? base() : M.presets[p](); put({ ...nv, cliente: cur.cliente || nv.cliente }); };
+  d.querySelector('#gView').onclick = () => { const w = window.open('', '_blank'); if (!w) return toast('Libere pop-ups para abrir o documento'); w.document.open(); w.document.write(M.render(read())); w.document.close(); };
+  d.querySelector('#gDef').onclick = async () => { const v = read(), s = {}; Object.keys(v).forEach(k => { if (!GEN_SKIP.includes(k)) s[k] = v[k]; }); await saveSet('modelos', { ...(F.set.modelos || {}), [kind]: s }); toast('Padrão do modelo atualizado'); };
+  if (doc) d.querySelector('#gDel').onclick = async () => { if (!confirm('Excluir este documento?')) return; await sb.from('agency_docs').delete().eq('id', doc.id); F.docs = F.docs.filter(y => y.id !== doc.id); d.close(); rerenderView(); };
+  d.querySelector('#gSave').onclick = async () => { const v = read(), cid = d.querySelector('#gCl').value || null;
+    const row = { client_id: cid, kind: M.kind, title: `${M.titulo} · ${v.cliente || 'sem cliente'}`, doc_date: todayS(), notes: JSON.stringify({ modelo: kind, lead: lead?.id || null, campos: v }) };
+    const q = doc ? sb.from('agency_docs').update(row).eq('id', doc.id).select() : sb.from('agency_docs').insert(row).select(); const { data, error } = await q; if (error) return fail(error);
+    if (doc) Object.assign(F.docs.find(y => y.id === doc.id), data[0]); else F.docs.unshift(data[0]); d.close(); toast('Salvo'); rerenderView(); };
 }
 
 // ---------- galerias: criar, subir fotos, preços, enviar ----------
@@ -3205,7 +3302,7 @@ function openListas(tab0) {
     } else if (tab === 'stages') {
       body.innerHTML = `<p class="sub">Nome, instrução e botão de cada etapa do fluxo de produção. A ordem e as regras do fluxo continuam as mesmas.</p>` + STAGES0.map(b => { const o = dr.stages[b[0]] || {}; return `<details class="fold"><summary>${esc(o.label || b[1])} <span class="sub">· ${esc(b[2])}</span></summary><div style="padding:6px 14px 14px"><label>Nome</label><input data-sk="${b[0]}" data-sf="label" value="${esc(o.label || b[1])}" maxlength="40"><label>O que fazer aqui</label><textarea data-sk="${b[0]}" data-sf="tip" rows="2" maxlength="300">${esc(o.tip || b[3])}</textarea>${b[4] === null ? '' : `<label>Texto do botão de avançar</label><input data-sk="${b[0]}" data-sf="action" value="${esc(o.action || b[4])}" maxlength="40">`}</div></details>`; }).join('');
     } else {
-      body.innerHTML = `<p class="sub">Nome de cada etapa do pipeline de leads (Ofertas).</p>` + LEADST0.map(b => `<label>${esc(b[1])}</label><input data-lk="${b[0]}" value="${esc(dr.leads[b[0]] || b[1])}" maxlength="30">`).join('');
+      body.innerHTML = `<p class="sub">Nome de cada etapa do pipeline de leads (Comercial).</p>` + LEADST0.map(b => `<label>${esc(b[1])}</label><input data-lk="${b[0]}" value="${esc(dr.leads[b[0]] || b[1])}" maxlength="30">`).join('');
     }
   }
   d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (e.target.id === 'lNew') addItem(); } });
