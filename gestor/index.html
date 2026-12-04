@@ -11,6 +11,9 @@
 <meta name="description" content="Central de conteúdo do Studio S: pautas, copy, aprovação, agendamento e métricas dos clientes.">
 <link rel="icon" href="/gestor/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/gestor/apple-touch-icon.png">
+<link rel="manifest" href="/gestor/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GestaoS">
 <meta property="og:title" content="GestaoS">
@@ -3420,5 +3423,6 @@ function buildShell() {
 boot();
 })();
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/gestor/sw.js',{scope:'/gestor/'}).catch(function(){})})}</script>
 </body>
 </html>
