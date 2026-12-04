@@ -220,6 +220,23 @@ dialog h2{font-size:24px}
 .hist li.aj{border-color:var(--terra)}.hist li.ap{border-color:var(--sage)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:99px;font-weight:500;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1}
+.toast.undo{pointer-events:auto}.toast .tundo{margin-left:6px;background:none;border:0;color:var(--amber);font-weight:600;cursor:pointer;padding:6px 4px;min-height:32px;text-decoration:underline}
+/* Tarefas: resumo, filtro por cliente/área, grupos e painel de concluídas */
+.tsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 14px}
+.tsum>*{display:block;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--text);font:inherit}
+.tsum b{display:block;font-family:var(--serif);font-weight:600;font-size:30px;line-height:1}.tsum span{display:block;font-size:12.5px;color:var(--dim);margin-top:3px}
+.tsum .late b{color:var(--red)}.tsum .dn{background:var(--text);border-color:var(--text);cursor:pointer}.tsum .dn b{color:var(--amber)}.tsum .dn span{color:#E4DCC8}
+.tflt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.tflt .lbl{font-size:13px;color:var(--dim);font-weight:500;margin-right:2px}
+.tchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line2);background:transparent;border-radius:999px;cursor:pointer;font-weight:500;font-size:14px;color:var(--text)}
+.tchip i{font-style:normal;font-size:12.5px;opacity:.7}.tchip.on{background:var(--text);border-color:var(--text);color:#fff}.tchip.add{border-style:dashed;color:var(--dim)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.tgrid .tdone{margin-top:0}.tgrid details.fold:first-child{margin-top:0}
+details.tg>summary .tn{font-family:var(--sans);font-size:12.5px;font-weight:600;min-width:26px;text-align:center;padding:2px 9px;border-radius:999px;background:var(--bg3)}
+details.tg.warn>summary .tn{background:var(--red);color:#fff}details.tg>summary .th{font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--dim)}
+details.fold.tg>div{padding:0 14px 8px}details.tg>summary .th{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:640px){details.tg>summary .th{display:none}}
+.tdone .tbar{height:8px;border-radius:999px;background:var(--bg3);overflow:hidden;margin:10px 0 6px}.tdone .tbar i{display:block;height:100%;background:var(--amber)}
+.tdone h2{display:flex;align-items:baseline;gap:8px}.tdone .more{margin-top:6px}
+.tarea{display:none;margin-top:8px}.tarea.on{display:block}
+@media(max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr)}.tsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .empty{color:var(--faint);font-size:14px;padding:14px 0;text-align:center}
 .notice{display:flex;gap:12px;align-items:flex-start;background:var(--terra-soft);border-radius:14px;padding:12px 14px;margin-top:16px}
 @media (max-width:760px){
@@ -763,7 +780,7 @@ function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSta
 function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth() + n, 1); }
 function monthLabel(d) { const s = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s[0].toUpperCase() + s.slice(1); }
 const fmtD = s => s ? new Date(s + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') : 'Sem data';
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('undo'); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
 function fail(e) { console.error(e); toast('Erro: ' + (e.message || e)); }
 const initials = n => (n || '?').replace(/^@/, '').split(/[\s._]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const handleOf = v => { v = String(v || '').trim(); if (!v) return ''; const m = v.match(/(?:instagram|tiktok|youtube)\.com\/@?([\w.\-]+)/i); return (m ? m[1] : v).replace(/^@/, '').replace(/\/$/, ''); };
@@ -1909,7 +1926,14 @@ function modal(html, wide) { const d = document.createElement('dialog'); if (wid
 const opts = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
 const badgePay = p => `<span class="badge pay-${p}">${PAYL[p] || p}</span>`;
 const badgeScope = s => `<span class="badge sc-${s}">${s === 'pj' ? 'PJ' : 'PF'}</span>`;
-async function toggleTask(id, done) { const t = F.tasks.find(x => x.id === id); if (!t) return; t.done = done; const { error } = await sb.from('tasks').update({ done }).eq('id', id); if (error) { t.done = !done; fail(error); } else if (done) addXP(40, 'tarefa fechada'); rerenderView(); }
+async function toggleTask(id, done) { const t = F.tasks.find(x => x.id === id); if (!t) return; t.done = done; const { error } = await sb.from('tasks').update({ done }).eq('id', id); if (error) { t.done = !done; fail(error); } else if (done) addXP(40, 'tarefa fechada'); rerenderView(); if (!error && done) toastUndo('Concluída: ' + t.title, () => toggleTask(id, false)); }
+// aviso com "Desfazer" (heurística de Nielsen #3: controle e liberdade)
+function toastUndo(msg, fn) {
+  const t = $('#toast'); t.textContent = ''; t.append(msg.length > 48 ? msg.slice(0, 47) + '…' : msg, ' ');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tundo'; b.textContent = 'Desfazer';
+  b.onclick = () => { clearTimeout(t._h); t.classList.remove('on', 'undo'); fn(); }; t.append(b);
+  t.classList.add('on', 'undo'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on', 'undo'), 6500);
+}
 
 // ---------- lançamentos ----------
 function openEntry(e0) {
@@ -2028,7 +2052,7 @@ async function viewInicioMais() {
 }
 function taskRow(t) {
   const c = S.clients.find(x => x.id === t.client_id); const late = t.due && !t.done && dayDiff(t.due) < 0;
-  return `<label class="trow ${t.done ? 'done' : ''}"><input type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''}><div><b>${esc(t.title)}</b><span class="sub ${late ? 'late' : ''}">${t.due ? relDay(t.due) : 'sem data'}${t.time_start ? ' · ' + t.time_start + (t.time_end ? '–' + t.time_end : '') : ''}${c ? ' · ' + esc(c.name) : ''}</span></div>${dotsHTML(t.blocks_est, t.blocks_done)}${t.done ? '' : `<button type="button" class="btn small ghost fbtn" data-focus="${t.id}" title="Focar nessa tarefa">▶</button>`}</label>`;
+  return `<label class="trow ${t.done ? 'done' : ''}"><input type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''}><div><b>${esc(t.title)}</b><span class="sub ${late ? 'late' : ''}">${t.due ? relDay(t.due) : 'sem data'}${t.time_start ? ' · ' + t.time_start + (t.time_end ? '–' + t.time_end : '') : ''}${c ? ' · ' + esc(c.name) : t.area ? ' · ' + esc(t.area) : ''}</span></div>${dotsHTML(t.blocks_est, t.blocks_done)}${t.done ? '' : `<button type="button" class="btn small ghost fbtn" data-focus="${t.id}" title="Focar nessa tarefa">▶</button>`}</label>`;
 }
 
 // ---------- financeiro ----------
@@ -2478,25 +2502,39 @@ function openDebt(d0) {
 }
 
 // ---------- tarefas ----------
-function tasksList(el) {
-  const open = F.tasks.filter(t => !t.done), t0 = todayS(); const wk = iso(new Date(Date.now() + 7 * 864e5));
-  const late = open.filter(t => t.due && t.due < t0), week = open.filter(t => !t.due || (t.due >= t0 && t.due <= wk)), later = open.filter(t => t.due && t.due > wk);
-  const done = F.tasks.filter(t => t.done).sort((a, b) => (b.due || '').localeCompare(a.due || '')).slice(0, 8);
-  const sec = (t, L, cls = '') => L.length ? `<div class="card ${cls}"><h2 class="h2">${t}</h2>${L.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).map(x => taskRow(x)).join('')}</div>` : '';
-  el.innerHTML = `${sec('Atrasadas', late, 'warnc')}${sec('Próximos 7 dias', week)}${sec('Mais para frente', later)}${sec('Concluídas recentes', done)}${!open.length ? '<div class="card"><div class="empty">Nenhuma tarefa pendente. Respire.</div></div>' : ''}`;
-  bindEnt(el);
-  $$('.trow b', el).forEach(b => b.onclick = ev => { ev.preventDefault(); const id = b.closest('.trow').querySelector('[data-task]').dataset.task; openTask(F.tasks.find(x => x.id === id)); });
+// Cada tarefa é de um cliente (client_id) OU de uma área (area: Psicologia, Faculdade…) OU de nenhum dos dois.
+const TASK_AREAS_DEF = ['Psicologia'];
+const taskKey = t => t.client_id ? 'c:' + t.client_id : t.area ? 'a:' + t.area : 'n';
+function taskAreas() {
+  const s = new Set([...TASK_AREAS_DEF, ...(F.set.task_areas?.list || []), ...F.tasks.map(t => t.area).filter(Boolean)]);
+  return [...s].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
+// filtro de quais clientes/áreas aparecem (vazio = tudo); guardado neste aparelho
+function taskFilter() { if (!F.tf) { try { F.tf = JSON.parse(localStorage.getItem('gestor.tf') || '[]') || []; } catch (_) { F.tf = []; } } return F.tf; }
+function setTaskFilter(a) { F.tf = a; try { localStorage.setItem('gestor.tf', JSON.stringify(a)); } catch (_) {} }
 function openTask(t0) {
-  const t = t0 || { due: todayS() }; const d = modal(`<h2>${t.id ? 'Editar tarefa' : 'Nova tarefa'}</h2><label>Tarefa</label><input name="title" value="${esc(t.title || '')}" required>
+  const t = t0 || { due: todayS() }; const f1 = taskFilter();
+  let cur = t.client_id ? 'c:' + t.client_id : t.area ? 'a:' + t.area : '';
+  if (!t0 && f1.length === 1) cur = f1[0] === 'n' ? '' : f1[0]; // filtro com um só item: já nasce nele
+  const d = modal(`<h2>${t.id ? 'Editar tarefa' : 'Nova tarefa'}</h2><label>Tarefa</label><input name="title" value="${esc(t.title || '')}" required>
    <div class="fr3"><div><label>Data</label><input type="date" name="due" value="${t.due || ''}"></div><div><label>Início</label><input type="time" name="ts" value="${t.time_start || ''}"></div><div><label>Fim</label><input type="time" name="te" value="${t.time_end || ''}"></div></div>
-   <label>Cliente</label><select name="client_id"><option value="">Sem cliente</option>${S.clients.map(c => `<option value="${c.id}" ${c.id === t.client_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+   <label>Cliente ou área</label><select name="who"><option value="">Sem cliente</option><optgroup label="Clientes">${S.clients.map(c => `<option value="c:${c.id}" ${cur === 'c:' + c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup><optgroup label="Áreas">${taskAreas().map(a => `<option value="a:${esc(a)}" ${cur === 'a:' + a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup><option value="+">+ Nova área…</option></select>
+   <div class="tarea" id="tNew"><input name="newarea" maxlength="40" placeholder="Nome da área (ex.: Faculdade, Estágio, Pessoal)"></div>
    <label>Blocos de 30 min (estimativa)</label><input type="number" min="0" max="12" name="be" value="${t.blocks_est || ''}" placeholder="quantos blocos até terminar?"><div class="mact">${t.id ? '<button type="button" class="btn danger" id="tDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="tCancel">Cancelar</button><button type="button" class="btn primary" id="tSave">Salvar</button></div>`); const f = d.querySelector('form');
+  f.who.onchange = () => { const on = f.who.value === '+'; d.querySelector('#tNew').classList.toggle('on', on); if (on) f.newarea.focus(); };
   d.querySelector('#tCancel').onclick = () => d.close();
   if (t.id) d.querySelector('#tDel').onclick = async () => { await sb.from('tasks').delete().eq('id', t.id); F.tasks = F.tasks.filter(x => x.id !== t.id); d.close(); rerenderView(); };
-  d.querySelector('#tSave').onclick = async () => { if (!f.title.value.trim()) return; const row = { title: f.title.value.trim(), due: f.due.value || null, time_start: f.ts.value || null, time_end: f.te.value || null, client_id: f.client_id.value || null, blocks_est: f.be.value ? Math.min(12, +f.be.value) : null };
+  d.querySelector('#tSave').onclick = async () => {
+    if (!f.title.value.trim()) return;
+    let client_id = null, area = null; const w = f.who.value;
+    if (w.startsWith('c:')) client_id = w.slice(2);
+    else if (w.startsWith('a:')) area = w.slice(2);
+    else if (w === '+') { const n = f.newarea.value.trim().slice(0, 40); if (!n) return toast('Escreva o nome da área'); area = taskAreas().find(a => a.toLowerCase() === n.toLowerCase()) || n; }
+    const row = { title: f.title.value.trim(), due: f.due.value || null, time_start: f.ts.value || null, time_end: f.te.value || null, client_id, area, blocks_est: f.be.value ? Math.min(12, +f.be.value) : null };
     const q = t.id ? sb.from('tasks').update(row).eq('id', t.id).select() : sb.from('tasks').insert(row).select(); const { data, error } = await q; if (error) return fail(error);
-    if (t.id) Object.assign(F.tasks.find(x => x.id === t.id), data[0]); else F.tasks.push(data[0]); d.close(); rerenderView(); };
+    if (t.id) Object.assign(F.tasks.find(x => x.id === t.id), data[0]); else F.tasks.push(data[0]);
+    if (area) { const L = F.set.task_areas?.list || []; if (!L.includes(area)) await saveSet('task_areas', { list: [...L, area] }); }
+    d.close(); rerenderView(); };
 }
 const MODEL = { week: 'Semana N do mês', last_week: 'Última semana do mês', penult_weekday: 'Penúltimo dia da semana do mês' };
 function openTpl() {
@@ -3204,17 +3242,48 @@ function viewInicio() {
   $('#rwBtn').onclick = openRewards; $('#lsBtn').onclick = () => openListas(); foldBind($('#main')); drawFocus(); if (TM.get()) startTick();
   const det = $('#main details[data-k="in-din"]'), load = () => { if (det.open && !det._l) { det._l = 1; viewInicioMais(); } }; det.addEventListener('toggle', load); load();
 }
-// --- Tarefas: hoje em cima, o resto guardado ---
+// --- Tarefas: resumo no topo, filtro por cliente/área, grupos por prazo e painel de concluídas sempre à vista ---
 function viewTasks() {
-  if (F.ttab === 'lista') { S.fold['t-all'] = true; F.ttab = null; }
-  const open = F.tasks.filter(t => !t.done), t0 = todayS(), byDue = (a, b) => (a.due || '9').localeCompare(b.due || '9');
-  const hoje = open.filter(t => t.due && t.due <= t0).sort(byDue);
+  if (F.ttab === 'lista') { S.fold['tg-later'] = true; F.ttab = null; }
+  const sel = taskFilter(), t0 = todayS(), wk = iso(new Date(Date.now() + 7 * 864e5)), byDue = (a, b) => (a.due || '9').localeCompare(b.due || '9');
+  const all = F.tasks.filter(t => !sel.length || sel.includes(taskKey(t))), open = all.filter(t => !t.done).sort(byDue);
+  const doneL = all.filter(t => t.done).sort((a, b) => (b.due || '').localeCompare(a.due || ''));
+  const wd = pd(wk), wkTxt = pad(wd.getDate()) + '/' + pad(wd.getMonth() + 1);
+  const G = [
+    ['late', 'Atrasadas', 'pedem uma decisão: fazer, reagendar ou descartar', open.filter(t => t.due && t.due < t0), true, 'warn'],
+    ['today', 'Hoje', '', open.filter(t => t.due === t0), true, ''],
+    ['week', 'Próximos 7 dias', 'até ' + wkTxt, open.filter(t => !t.due || (t.due > t0 && t.due <= wk)), true, ''],
+    ['later', 'Mais para frente', '', open.filter(t => t.due && t.due > wk), false, '']
+  ];
+  const grp = ([k, name, hint, L, op, cls]) => L.length ? `<details class="fold tg ${cls}" data-k="tg-${k}" ${op ? 'open' : ''}><summary>${name}<span class="tn">${L.length}</span>${hint ? `<span class="th">${esc(hint)}</span>` : ''}</summary><div>${L.map(taskRow).join('')}</div></details>` : '';
+  const total = all.length, nDone = doneL.length, pct = total ? Math.round(nDone / total * 100) : 0;
+  const shownDone = F.tdoneAll ? doneL.slice(0, 40) : doneL.slice(0, 6);
+  // quantas abertas há por cliente/área (para as etiquetas do filtro)
+  const cnt = {}; F.tasks.filter(t => !t.done).forEach(t => { const k = taskKey(t); cnt[k] = (cnt[k] || 0) + 1; });
+  const used = new Set(F.tasks.map(taskKey));
+  const chips = [...S.clients.map(c => ['c:' + c.id, c.name]), ...taskAreas().map(a => ['a:' + a, a]), ['n', 'Sem cliente']].filter(([k]) => used.has(k) || sel.includes(k));
+  const chip = (k, name, n, on) => `<button type="button" class="tchip ${on ? 'on' : ''}" data-tf="${esc(k)}" aria-pressed="${on}">${esc(name)}${n != null ? ` <i>${n}</i>` : ''}</button>`;
   $('#main').innerHTML = `<div class="wrap2">${pageHead('Tarefas', '', `<button class="btn amber" id="addTask">+ Tarefa</button><button class="btn ghost" id="tplBtn">Rotinas</button>`)}
-  <div class="card"><div class="row"><h2 class="h2">Pra hoje</h2><div class="sp"></div><span class="sub">toca no ▶ pra focar numa</span></div>${hoje.length ? hoje.map(taskRow).join('') : '<div class="empty">Nada pra hoje nem atrasado.</div>'}</div>
-  <details class="fold" data-k="t-all"><summary>Todas as tarefas</summary><div id="tBody"></div></details>
+  <section class="tsum" aria-label="Resumo">
+   <div class="${G[0][3].length ? 'late' : ''}"><b>${G[0][3].length}</b><span>Atrasadas</span></div>
+   <div><b>${G[1][3].length + G[2][3].length}</b><span>Hoje e próximos 7 dias</span></div>
+   <div><b>${G[3][3].length}</b><span>Mais pra frente</span></div>
+   <button type="button" class="dn" id="tGoDone"><b>${nDone}</b><span>Concluídas, de ${total}</span></button>
+  </section>
+  <div class="tflt" role="group" aria-label="Mostrar tarefas de"><span class="lbl">Mostrar</span>${chip('*', 'Tudo', F.tasks.filter(t => !t.done).length, !sel.length)}${chips.map(([k, n]) => chip(k, n, cnt[k] || 0, sel.includes(k))).join('')}</div>
+  <div class="tgrid">
+   <div>${open.length ? G.map(grp).join('') : '<div class="card"><div class="empty">Nada em aberto aqui. Respire.</div></div>'}</div>
+   <aside class="card tdone" id="tDone" aria-label="Concluídas"><h2 class="h2">Concluídas <span class="sub">${nDone} de ${total} · ${pct}%</span></h2><div class="tbar" role="img" aria-label="${nDone} de ${total} tarefas concluídas"><i style="width:${pct}%"></i></div>
+    ${shownDone.length ? shownDone.map(taskRow).join('') : '<div class="empty">Nada concluído ainda.</div>'}${doneL.length > 6 ? `<button type="button" class="btn small ghost more" id="tMore">${F.tdoneAll ? 'Mostrar menos' : 'Ver todas (' + doneL.length + ')'}</button>` : ''}</aside>
+  </div>
   <details class="fold" data-k="t-ops"><summary>Resumo da operação</summary><div id="tOps"></div></details></div>`;
   $('#addTask').onclick = () => openTask(); $('#tplBtn').onclick = openTpl; bindEnt($('#main')); foldBind($('#main'));
-  tasksList($('#tBody'));
+  $$('#main [data-tf]').forEach(b => b.onclick = () => {
+    const k = b.dataset.tf; if (k === '*') setTaskFilter([]); else { const cur = taskFilter().slice(), i = cur.indexOf(k); i >= 0 ? cur.splice(i, 1) : cur.push(k); setTaskFilter(cur); }
+    viewTasks(); });
+  $('#tGoDone').onclick = () => $('#tDone').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#tMore')?.addEventListener('click', () => { F.tdoneAll = !F.tdoneAll; viewTasks(); });
+  $$('#main .tgrid .trow b').forEach(b => b.onclick = ev => { ev.preventDefault(); openTask(F.tasks.find(x => x.id === b.closest('.trow').querySelector('[data-task]').dataset.task)); });
   const d = $('#main details[data-k="t-ops"]'), load = () => { if (d.open && !d._l) { d._l = 1; opsResumo($('#tOps')); } }; d.addEventListener('toggle', load); load();
 }
 document.addEventListener('click', ev => {
