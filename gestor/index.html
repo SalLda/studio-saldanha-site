@@ -308,6 +308,14 @@ details.fold.tg>div{padding:0 14px 8px}details.tg>summary .th{flex:1 1 auto;min-
 .sl li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer}
 .sl li:first-child{border-top:0}.sl li:hover{background:var(--bg3)}
 .sl li.free{opacity:.7;border-style:dashed}.sl li.free .t b{font-weight:500;color:var(--dim)}
+.sl li{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sl li.dragging{opacity:.35}
+.sl li.drop{background:var(--amber-soft);box-shadow:inset 0 0 0 2px var(--amber)}
+.dnd-ghost{position:fixed;z-index:200;pointer-events:none;margin:0;list-style:none;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:11px 14px;background:var(--bg2);border:1.5px solid var(--amber);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.22);opacity:.96;transform:rotate(-.6deg)}
+.dnd-ghost .d{font-weight:600;line-height:1.2}.dnd-ghost .d small{display:block;color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.dnd-ghost .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dnd-ghost .t span{display:block;color:var(--dim);font-size:13px}
+body.dnd,body.dnd *{cursor:grabbing!important}
+@media(max-width:600px){.dnd-ghost{grid-template-columns:64px minmax(0,1fr)}.dnd-ghost .s{display:none}}
 .sl .d{font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}.sl .d small{display:block;color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .sl .t{min-width:0}.sl .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.sl .t span{display:block;color:var(--dim);font-size:13px}
 .stt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;padding:4px 9px;border-radius:6px;white-space:nowrap;background:var(--bg3);color:var(--dim)}
@@ -964,7 +972,7 @@ async function renderClient() {
     <div class="row" style="justify-content:space-between;margin:4px 0 14px">
       <div class="monthnav"><button class="btn small" id="prevM" aria-label="Mês anterior">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="nextM" aria-label="Próximo mês">›</button></div>
     </div>
-    <section class="card"><div class="row"><h2 class="h2">Cronograma de ${monthLabel(m).split(' ')[0].toLowerCase()}</h2><span class="sp"></span><span class="sub">toque numa peça para abrir</span></div>
+    <section class="card"><div class="row"><h2 class="h2">Cronograma de ${monthLabel(m).split(' ')[0].toLowerCase()}</h2><span class="sp"></span><span class="sub">toque numa peça para abrir · arraste uma peça sobre outra para trocar de dia</span></div>
       ${schedHtml(c, inMonth, undated, start, end)}</section>
 
     ${unseen.length ? `<div class="notice"><span style="font-size:20px">💬</span><div style="flex:1"><b>${unseen.length} resposta(s) nova(s) do cliente</b>
@@ -1008,6 +1016,7 @@ async function renderClient() {
   const sa2 = $('#sendAll'); if (sa2) sa2.onclick = () => sendAllToClient(c, shareUrl);
   const pg = $('#progPosts'); if (pg) pg.onclick = () => openProgram(c, toProg);
   $$('[data-free]').forEach(el => el.onclick = () => openPost({ publish_date: el.dataset.free, status: 'pauta' }));
+  bindDrag();
   $('#importCsv').onclick = () => $('#csvInput').click();
   $('#saveReport').onclick = saveReport;
   $('#editClient').onclick = () => openClient(c);
@@ -1236,6 +1245,57 @@ async function sendAllToClient(c, url) {
   if (!confirm(`Enviar ${L.length} ${L.length === 1 ? 'peça' : 'peças'} pro cliente aprovar? Ele aprova tudo de uma vez ou uma por uma.`)) return;
   for (const x of L) { const to = NEXT[x.status], row = { status: to, needs_changes: false }; if (x.needs_changes) row.round = (x.round || 1) + 1; const { error } = await sb.from('posts').update(row).eq('id', x.id); if (error) return fail(error); }
   toast('Enviado pra aprovação'); await renderClient(); shareApproval(c, url);
+}
+// arrastar uma peça do cronograma sobre outra (troca as datas) ou sobre uma faixa livre (move)
+const DND = { st: null, ready: false, moved: false };
+const dndPost = li => li && li.dataset.post ? S.posts.find(p => p.id === li.dataset.post) : null;
+const dndCan = li => { if (!li || li.classList.contains('free')) return false; const p = dndPost(li); return !!(p && p.publish_date && p.status !== 'publicado'); };
+const dndOver = (x, y) => { const st = DND.st, el = document.elementFromPoint(x, y)?.closest('.sl li'); if (!st || !el || el === st.src || !st.ol.contains(el)) return null; if (el.dataset.free) return el; const p = dndPost(el); return p && p.publish_date ? el : null; };
+function dndStop() { const st = DND.st; if (!st) return; clearTimeout(st.t); st.ghost?.remove(); st.src.classList.remove('dragging'); st.ol.querySelectorAll('.drop').forEach(e => e.classList.remove('drop')); document.body.classList.remove('dnd'); DND.st = null; }
+function dndStart(x, y) {
+  const st = DND.st; if (!st || st.on) return; st.on = true; DND.moved = true;
+  const r = st.src.getBoundingClientRect(), g = st.src.cloneNode(true);
+  g.className = 'dnd-ghost'; g.style.width = r.width + 'px'; st.ox = x - r.left; st.oy = y - r.top; st.ghost = g;
+  document.body.appendChild(g); st.src.classList.add('dragging'); document.body.classList.add('dnd'); dndMove(x, y);
+}
+function dndMove(x, y) {
+  const st = DND.st; if (!st || !st.on) return;
+  st.ghost.style.left = (x - st.ox) + 'px'; st.ghost.style.top = (y - st.oy) + 'px';
+  st.ol.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
+  dndOver(x, y)?.classList.add('drop');
+  if (y < 70) scrollBy(0, -14); else if (y > innerHeight - 70) scrollBy(0, 14);
+}
+async function dndDrop(x, y) {
+  const st = DND.st, tgt = st && st.on ? dndOver(x, y) : null, src = st?.src; dndStop(); if (!tgt || !src) return;
+  const a = dndPost(src); if (!a) return;
+  if (tgt.dataset.free) {
+    const to = tgt.dataset.free, { error } = await sb.from('posts').update({ publish_date: to }).eq('id', a.id); if (error) return fail(error);
+    toast(`“${a.title || 'Peça'}” foi pra ${fmtD(to)}` + (a.status === 'agendado' ? '. Reagende no Meta.' : '')); return rerender();
+  }
+  const b = dndPost(tgt); if (!b) return;
+  if (b.status === 'publicado') return toast('Essa peça já foi publicada, não dá pra trocar.');
+  const [r1, r2] = await Promise.all([sb.from('posts').update({ publish_date: b.publish_date }).eq('id', a.id), sb.from('posts').update({ publish_date: a.publish_date }).eq('id', b.id)]);
+  if (r1.error || r2.error) { await rerender(); return fail(r1.error || r2.error); }
+  toast(`Trocou: “${a.title || 'Peça'}” ↔ “${b.title || 'Peça'}”` + (a.status === 'agendado' || b.status === 'agendado' ? '. Reagende no Meta.' : '')); rerender();
+}
+function bindDrag() {
+  if (!DND.ready) {
+    DND.ready = true;
+    document.addEventListener('pointermove', e => { const st = DND.st; if (!st || e.pointerId !== st.id) return; if (!st.on) { if (st.touch) { if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) dndStop(); return; } if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return; dndStart(e.clientX, e.clientY); } dndMove(e.clientX, e.clientY); });
+    document.addEventListener('pointerup', e => { const st = DND.st; if (!st || e.pointerId !== st.id) return; if (st.on) dndDrop(e.clientX, e.clientY); else dndStop(); });
+    document.addEventListener('pointercancel', e => { if (DND.st && e.pointerId === DND.st.id && !DND.st.on) dndStop(); });
+    document.addEventListener('touchmove', e => { if (DND.st?.on) e.preventDefault(); }, { passive: false });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') dndStop(); });
+  }
+  const ol = $('.sl'); if (!ol) return;
+  ol.addEventListener('click', e => { if (DND.moved) { e.stopPropagation(); e.preventDefault(); DND.moved = false; } }, true);
+  ol.addEventListener('contextmenu', e => { if (DND.st?.on) e.preventDefault(); });
+  ol.addEventListener('pointerdown', e => {
+    if (e.button > 0) return; const li = e.target.closest('li'); if (!li || !dndCan(li)) return;
+    dndStop(); DND.moved = false;
+    const st = DND.st = { src: li, ol, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse', on: false };
+    if (st.touch) st.t = setTimeout(() => dndStart(st.x, st.y), 320);
+  });
 }
 let progDlg = null;
 function openProgram(c, L) {
