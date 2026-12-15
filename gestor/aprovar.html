@@ -46,6 +46,30 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.08}
 .sl .t{min-width:0}.sl .t a{color:inherit;font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--line2)}.sl .t b{font-weight:600}
 .sl .t span{display:block;color:var(--dim);font-size:14px}
 @media (max-width:600px){.sl li{grid-template-columns:68px minmax(0,1fr)}.sl .s{grid-column:2}}
+.sl .tt{all:unset;box-sizing:border-box;cursor:pointer;font-weight:600;border-bottom:1.5px solid var(--line2);display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.sl .tt:focus-visible{outline:2px solid var(--amber-ink);outline-offset:3px;border-radius:4px}
+.sl .tt i{font-style:normal;color:var(--dim);transition:transform .15s;flex:none}.sl .tt[aria-expanded=true] i{transform:rotate(90deg)}
+.sl .sd{grid-column:1/-1;display:grid;gap:8px;padding:2px 0 4px}
+.sl .sd[hidden]{display:none}
+.sl .sd .box{background:var(--bg);padding:12px 14px}
+.sl .sd .none{color:var(--dim);font-size:14px;margin:0}
+.sl .sd .btn{justify-self:start}
+/* etapas */
+.jr-wrap{margin:6px 0 24px}
+.jr{list-style:none;margin:0;padding:4px 2px 10px;display:flex;overflow-x:auto;scrollbar-width:thin}
+.jr li{flex:1 0 86px;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:4px}
+.jr li::before{content:'';position:absolute;top:22px;left:-50%;right:50%;height:3px;background:var(--line)}
+.jr li:first-child::before{display:none}
+.jr li.past::before,.jr li.cur::before{background:var(--accent)}
+.jr .n{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;background:var(--card);border:2px solid var(--line2);color:var(--dim)}
+.jr li.you .n{border-style:dashed}
+.jr li.past .n{border-color:var(--accent);color:var(--accent)}
+.jr li.has .n{background:var(--accent);border-color:var(--accent);color:var(--on-accent);border-style:solid}
+.jr li.cur .n{box-shadow:0 0 0 4px var(--amber-soft),0 0 0 6px var(--amber-ink)}
+.jr .l{font-size:12px;line-height:1.2;font-weight:500;max-width:98px;color:var(--text)}
+.jr .w{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.jr li.you .w{color:var(--amber-ink);font-weight:700}
+.jr-note{margin:2px 0 0;color:var(--dim);font-size:14px}
 .tag{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:4px 10px;border-radius:6px;background:var(--bg3);color:var(--dim);white-space:nowrap;display:inline-block}
 .tag.done{background:var(--ok-soft);color:var(--ok)}.tag.ready{background:var(--accent);color:var(--on-accent)}.tag.wip{background:var(--wip-soft);color:var(--wip)}.tag.todo{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
 .tag.d{background:var(--text);color:var(--bg)}.tag.r{background:var(--amber-soft);color:var(--amber-ink)}
@@ -160,16 +184,40 @@ async function load() {
   if (!gate || !waiting(gate)) gate = Object.keys(GATES).find(k => waiting(k)) || 'pauta_aprovar';
   render();
 }
-function schedHtml() {
+function schedList() {
   const m0 = new Date(); const mk = `${m0.getFullYear()}-${String(m0.getMonth() + 1).padStart(2, '0')}`;
-  const L = D.schedule.filter(s => !s.publish_date || s.publish_date.slice(0, 7) >= mk);
+  return D.schedule.filter(s => !s.publish_date || s.publish_date.slice(0, 7) >= mk);
+}
+const JOURNEY = [
+  ['Ideias', 'Studio', ['pauta']],
+  ['Aprovar pautas', 'Você', ['pauta_aprovar']],
+  ['Roteiros e legendas', 'Studio', ['copy']],
+  ['Aprovar textos', 'Você', ['copy_aprovar']],
+  ['Produção', 'Studio', ['producao', 'edicao', 'revisao']],
+  ['Aprovar posts', 'Você', ['post_aprovar']],
+  ['Agendado', 'Studio', ['agendar', 'agendado']],
+  ['No ar', 'Feito', ['publicado']]
+];
+function journeyHtml() {
+  const L = schedList(); if (!L.length) return '';
+  const cnt = JOURNEY.map(j => L.filter(s => j[2].includes(s.status)).length);
+  let cur = cnt.findIndex((n, i) => n > 0 && i < JOURNEY.length - 1); if (cur < 0) cur = JOURNEY.length - 1;
+  const left = JOURNEY.filter((j, i) => j[1] === 'Você' && i >= cur).length;
+  return `<section class="jr-wrap" aria-label="Etapas do conteúdo"><ol class="jr">${JOURNEY.map(([l, who], i) => `<li class="${i < cur ? 'past' : ''} ${i === cur ? 'cur' : ''} ${cnt[i] ? 'has' : ''} ${who === 'Você' ? 'you' : ''}"${i === cur ? ' aria-current="step"' : ''}><span class="n">${cnt[i] || (i < cur ? '✓' : i + 1)}</span><span class="l">${l}</span><span class="w">${who}</span></li>`).join('')}</ol>
+    <p class="jr-note">Agora: <b>${esc(JOURNEY[cur][0])}</b>${cnt[cur] ? ` (${cnt[cur]} ${cnt[cur] === 1 ? 'peça' : 'peças'})` : ''}. ${left ? `Etapas tracejadas dependem de você: ${left === 1 ? 'falta 1 aprovação' : 'faltam ' + left + ' aprovações'}.` : 'Nenhuma aprovação sua pendente.'}</p></section>`;
+}
+function schedHtml() {
+  const L = schedList();
   if (!L.length) return '';
   const inPosts = new Set(D.posts.map(p => p.id));
   return `<section class="sched" aria-labelledby="sh"><h2 id="sh">Cronograma</h2><ol class="sl">${L.map(s => {
     const [lab, k] = stOf(s.status), d = s.publish_date ? pdt(s.publish_date) : null;
     const date = d ? `<div class="d"><small>${DOW[d.getDay()]}</small>${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</div>` : '<div class="d"><small>data</small>a definir</div>';
-    const t = inPosts.has(s.id) && s.status in GATES ? `<a href="#p-${s.id}" data-go="${s.status}" data-id="${s.id}">${esc(s.title)}</a>` : `<b>${esc(s.title)}</b>`;
-    return `<li>${date}<div class="t">${t}<span>${esc([FMT[s.format], FUN[s.funnel]].filter(Boolean).join(' · '))}</span></div><div class="s"><span class="tag ${k}">${lab}</span></div></li>`;
+    const boxes = [['Descrição da ideia', s.idea], ['Objetivo deste post', s.objective], ['Como ajuda no objetivo do mês', s.relation]].filter(b => b[1] && String(b[1]).trim())
+      .map(([k2, v]) => `<div class="box"><b class="k">${k2}</b><div class="cap">${esc(v)}</div></div>`).join('');
+    const go = inPosts.has(s.id) && s.status in GATES ? `<a class="btn ok sm" href="#p-${s.id}" data-go="${s.status}" data-id="${s.id}">Ir para aprovar</a>` : '';
+    const detail = `<div class="sd" id="sd-${s.id}" hidden>${boxes || '<p class="none">O Studio ainda está detalhando esta ideia.</p>'}${go}</div>`;
+    return `<li>${date}<div class="t"><button type="button" class="tt" data-sd="${s.id}" aria-expanded="false" aria-controls="sd-${s.id}">${esc(s.title)}<i aria-hidden="true">›</i></button><span>${esc([FMT[s.format], FUN[s.funnel], s.pillar].filter(Boolean).join(' · '))}</span></div><div class="s"><span class="tag ${k}">${lab}</span></div>${detail}</li>`;
   }).join('')}</ol></section>`;
 }
 function render() {
@@ -187,6 +235,7 @@ function render() {
     <p class="lede">${total ? `Tem ${total} ${total === 1 ? 'item esperando' : 'itens esperando'} você. Veja o cronograma e, abaixo, cada peça. Aprove uma por uma ou tudo de uma vez; se algo precisar mudar, toque em Pedir ajuste.` : 'Tudo respondido por aqui. Obrigado! Quando tiver material novo, ele aparece neste mesmo link.'}</p>
     ${plan?.objective ? `<div class="goal"><span style="font-size:22px">🎯</span><div><b>Objetivo do mês</b><div>${esc(plan.objective)}</div></div></div>` : ''}
   </header>
+  ${journeyHtml()}
   ${schedHtml()}
   <div class="tabs">${Object.entries(GATES).map(([k, g]) => { const n = D.posts.filter(p => p.status === k).length; return `<button aria-pressed="${gate === k}" data-gate="${k}">${g[1]}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
   <div class="bar"><div class="bar-in">
@@ -200,6 +249,7 @@ function render() {
   <div class="foot">Prefere falar direto? <a href="https://wa.me/${STUDIO_WA}" target="_blank" rel="noopener">Chamar o Studio S no WhatsApp</a></div>`;
   $('#who').oninput = e => { name = e.target.value; try { localStorage.setItem('aprov-nome', name); } catch (_) {} };
   $$('[data-gate]').forEach(b => b.onclick = () => { gate = b.dataset.gate; render(); scrollTo(0, 0); });
+  $$('[data-sd]').forEach(b => b.onclick = () => { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); document.getElementById('sd-' + b.dataset.sd).hidden = !o; });
   $$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); gate = a.dataset.go; render(); const el = document.getElementById('p-' + a.dataset.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const all = $('#allOk'); if (all) all.onclick = approveAll;
   $$('.post').forEach(bind);
@@ -236,6 +286,7 @@ function postHtml(p) {
       <h2>${esc(p.title)}</h2>
       ${p.objective ? `<div class="box"><b class="k">Objetivo deste post</b>${esc(p.objective)}</div>` : ''}
       ${p.relation ? `<div class="box"><b class="k">Como ajuda no objetivo do mês</b>${esc(p.relation)}</div>` : ''}
+      ${gate === 'pauta_aprovar' && p.copy ? `<div class="box"><b class="k">Descrição da ideia</b><div class="cap">${esc(p.copy)}</div></div>` : ''}
       ${gate !== 'pauta_aprovar' && p.copy ? `<div class="box"><b class="k">Legenda <button class="btn sm" data-copy>Copiar</button></b><div class="cap">${esc(p.copy)}</div></div>` : ''}
       ${gate !== 'pauta_aprovar' && p.script ? `<details class="rot" ${gate === 'copy_aprovar' ? 'open' : ''}><summary>${reel ? 'Roteiro do vídeo' : 'Texto dos cards'}</summary><div class="cap">${esc(p.script)}</div></details>` : ''}
       ${hist.length ? `<details class="hist"><summary>O que você pediu antes</summary><ul>${hist.map(h => `<li><b>Rodada ${h.round}</b>${h.target && h.target !== 'geral' ? ' (' + esc(h.target) + ')' : ''}: ${esc(h.comment)}</li>`).join('')}</ul></details>` : ''}
