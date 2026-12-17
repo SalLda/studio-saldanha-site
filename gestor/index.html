@@ -967,8 +967,8 @@ async function renderClient() {
         ${falta ? `<div class="warn">Faltam ${falta} ${falta === 1 ? 'pauta' : 'pautas'} pra bater a meta. <a href="#" id="fillMeta">Criar agora</a></div>` : '<div class="sub">Meta do mês batida.</div>'}</div>` : ''}
     </section>
 
-    <div class="ctabs"><button class="chip2" data-ct="prod">Produção</button><button class="chip2" data-ct="metas">Metas</button><button class="chip2" data-ct="swipe">Swipe file</button></div>
-    <div id="ctMetas" class="hidden"></div><div id="ctSwipe" class="hidden"></div><div id="ctProd">
+    <div class="ctabs"><button class="chip2" data-ct="prod">Produção</button><button class="chip2" data-ct="metas">Metas</button><button class="chip2" data-ct="invest">Investimento</button><button class="chip2" data-ct="swipe">Swipe file</button></div>
+    <div id="ctMetas" class="hidden"></div><div id="ctInvest" class="hidden"></div><div id="ctSwipe" class="hidden"></div><div id="ctProd">
     <div class="row" style="justify-content:space-between;margin:4px 0 14px">
       <div class="monthnav"><button class="btn small" id="prevM" aria-label="Mês anterior">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="nextM" aria-label="Próximo mês">›</button></div>
     </div>
@@ -1698,7 +1698,7 @@ const wkOf = d => { d = d ? new Date(d + 'T12:00') : new Date(); d.setHours(12, 
 const swFor = c => { const k = [c.name, c.instagram, handleOf(c.instagram)].filter(Boolean).map(x => String(x).toLowerCase()); return S.swipe.filter(x => k.includes(String(x.niche || '').toLowerCase())); };
 function ctInit(c) {
   S.ctab = S.ctab || 'prod';
-  const sh = () => { ['prod', 'metas', 'swipe'].forEach(k => { const el = $('#ct' + k[0].toUpperCase() + k.slice(1)); if (el) el.classList.toggle('hidden', S.ctab !== k); }); $$('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === S.ctab)); if (S.ctab === 'metas') renderMetas(c); if (S.ctab === 'swipe') renderCSwipe(c); };
+  const sh = () => { ['prod', 'metas', 'invest', 'swipe'].forEach(k => { const el = $('#ct' + k[0].toUpperCase() + k.slice(1)); if (el) el.classList.toggle('hidden', S.ctab !== k); }); $$('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === S.ctab)); if (S.ctab === 'metas') renderMetas(c); if (S.ctab === 'invest') renderInvest(c); if (S.ctab === 'swipe') renderCSwipe(c); };
   $$('[data-ct]').forEach(b => b.onclick = () => { S.ctab = b.dataset.ct; sh(); });
   sh();
 }
@@ -1779,6 +1779,65 @@ wkForm.addEventListener('submit', async e => {
   const { error } = await sb.from('kpi_snaps').upsert(rows, { onConflict: 'client_id,week,metric' }); if (error) return fail(error);
   wkDlg.close(); toast('Semana registrada'); renderMetas(wkClient);
 });
+
+// ---------- investimento em marketing + ROI (por cliente) ----------
+const mIso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01';
+const mLabel = m => new Date(m + 'T12:00').toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', '');
+const mAdd = (m, n) => { const d = new Date(m + 'T12:00'); d.setMonth(d.getMonth() + n); return mIso(d); };
+const itCost = (it, m) => { const ini = String(it.inicio).slice(0, 7) + '-01', fim = it.fim ? String(it.fim).slice(0, 7) + '-01' : null; if (it.tipo === 'unico') return ini === m ? +it.valor : 0; return ini <= m && (!fim || fim >= m) ? +it.valor : 0; };
+async function renderInvest(c) {
+  const host = $('#ctInvest'); if (!host) return;
+  const [a, b] = await Promise.all([sb.from('invest_itens').select('*').eq('client_id', c.id).order('created_at'), sb.from('invest_retorno').select('*').eq('client_id', c.id).order('data', { ascending: false })]);
+  if (a.error || b.error) { host.innerHTML = '<div class="empty">Não consegui carregar os investimentos.</div>'; return fail(a.error || b.error); }
+  const I = a.data, R = b.data, now = mIso(new Date());
+  const first = I.length ? I.map(x => String(x.inicio).slice(0, 7) + '-01').sort()[0] : now;
+  const months = []; for (let m = first; m <= now; m = mAdd(m, 1)) months.push(m);
+  const costM = m => I.reduce((t, it) => t + itCost(it, m), 0), retM = m => R.filter(x => String(x.data).slice(0, 7) + '-01' === m).reduce((t, x) => t + +x.valor, 0);
+  const totI = months.reduce((t, m) => t + costM(m), 0), totR = R.reduce((t, x) => t + +x.valor, 0), roi = totI > 0 ? (totR - totI) / totI * 100 : null;
+  const roiTxt = v => v == null ? '—' : (v >= 0 ? '+' : '') + nf(Math.round(v)) + '%';
+  const stat = (t, v, sub) => `<div class="card" style="flex:1 1 170px;min-width:0"><div class="sub">${t}</div><div style="font-size:24px;font-weight:700;margin:2px 0">${v}</div><div class="sub">${sub}</div></div>`;
+  host.innerHTML = `<div class="sub" style="margin:2px 0 12px">Tudo o que é investido em marketing para ${esc(c.name)}. Some o retorno que veio (vendas, contratos) e a plataforma calcula o ROI.</div>
+    <div class="row" style="gap:12px;flex-wrap:wrap;align-items:stretch">${stat('Investido em ' + mLabel(now), BRL(costM(now)), I.filter(x => itCost(x, now)).length + ' itens ativos')}${stat('Investido no total', BRL(totI), 'desde ' + mLabel(first))}${stat('Retorno registrado', BRL(totR), R.length + ' lançamento(s)')}${stat('ROI', roiTxt(roi), roi == null ? 'cadastre um investimento' : (totR - totI >= 0 ? 'lucro de ' : 'falta ') + BRL(Math.abs(totR - totI)))}</div>
+    <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 class="h2">Investimentos</h2><button class="btn small" id="invAdd">+ Investimento</button></div>
+    <div class="card">${I.length ? I.map(x => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:10px"><div style="min-width:0;flex:1"><b>${esc(x.nome)}</b><div class="sub">${x.tipo === 'mensal' ? 'todo mês' : 'uma vez'} · desde ${mLabel(String(x.inicio).slice(0, 7) + '-01')}${x.fim ? ' até ' + mLabel(String(x.fim).slice(0, 7) + '-01') : ''}${x.obs ? ' · ' + esc(x.obs) : ''}</div></div><b>${BRL(x.valor)}</b><button class="btn small ghost" data-inv="${x.id}">Editar</button></div>`).join('') : '<div class="empty">Nenhum investimento ainda.</div>'}</div>
+    <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 class="h2">Retorno (o que o marketing trouxe)</h2><button class="btn small" id="retAdd">+ Retorno</button></div>
+    <div class="card">${R.length ? R.map(x => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:10px"><div style="min-width:0;flex:1"><b>${esc(x.descricao)}</b><div class="sub">${new Date(String(x.data).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR')}</div></div><b>${BRL(x.valor)}</b><button class="btn small ghost" data-ret="${x.id}">Editar</button></div>`).join('') : '<div class="empty">Sem retorno lançado. Ex.: venda de um projeto solar que veio de um lead do Instagram.</div>'}</div>
+    <div class="card" style="margin-top:18px"><h2 class="h2">Mês a mês</h2><div class="hscroll"><table class="htab"><thead><tr><th>Mês</th><th>Investido</th><th>Retorno</th><th>ROI</th></tr></thead><tbody>${months.slice().reverse().map(m => { const ci = costM(m), rr = retM(m); return `<tr><td>${mLabel(m)}</td><td>${BRL(ci)}</td><td>${BRL(rr)}</td><td>${ci > 0 ? roiTxt((rr - ci) / ci * 100) : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  $('#invAdd').onclick = () => openInv(c, null); $('#retAdd').onclick = () => openRet(c, null);
+  $$('[data-inv]', host).forEach(x => x.onclick = () => openInv(c, I.find(i => i.id === x.dataset.inv)));
+  $$('[data-ret]', host).forEach(x => x.onclick = () => openRet(c, R.find(i => i.id === x.dataset.ret)));
+}
+function openInv(c, it) {
+  const mv = d => d ? String(d).slice(0, 7) : '';
+  const d = modal(`<div class="row"><h2>${it ? 'Editar' : 'Novo'} investimento</h2></div>
+    <label>O que é</label><input name="nome" required maxlength="80" placeholder="Ex.: Anúncios Meta, CapCut Pro, freelancer" value="${esc(it?.nome || '')}">
+    <div class="fr"><div><label>Valor (R$)</label><input name="valor" required inputmode="decimal" value="${it ? String(it.valor).replace('.', ',') : ''}"></div><div><label>Quando cobra</label><select name="tipo"><option value="mensal" ${!it || it.tipo === 'mensal' ? 'selected' : ''}>Todo mês</option><option value="unico" ${it?.tipo === 'unico' ? 'selected' : ''}>Uma vez só</option></select></div></div>
+    <div class="fr"><div><label>Começa em</label><input type="month" name="inicio" required value="${mv(it?.inicio) || mv(new Date().toISOString())}"></div><div><label>Termina em (opcional)</label><input type="month" name="fim" value="${mv(it?.fim)}"></div></div>
+    <label>Observação (opcional)</label><input name="obs" maxlength="120" value="${esc(it?.obs || '')}">
+    <div class="mact">${it ? '<button type="button" class="btn danger" id="iDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="iX">Cancelar</button><button type="button" class="btn primary" id="iOk">Salvar</button></div>`);
+  const f = d.querySelector('form'); d.querySelector('#iX').onclick = () => d.close();
+  d.querySelector('#iOk').onclick = async () => {
+    const v = money(f.valor.value); if (!f.nome.value.trim() || !(v >= 0) || !f.inicio.value) return toast('Preencha o nome, o valor e o mês');
+    const row = { client_id: c.id, nome: f.nome.value.trim(), valor: v, tipo: f.tipo.value, inicio: f.inicio.value + '-01', fim: f.fim.value ? f.fim.value + '-01' : null, obs: f.obs.value.trim() || null };
+    const r = await (it ? sb.from('invest_itens').update(row).eq('id', it.id) : sb.from('invest_itens').insert(row)); if (r.error) return fail(r.error);
+    d.close(); toast('Investimento salvo'); renderInvest(c);
+  };
+  if (it) d.querySelector('#iDel').onclick = async () => { if (!confirm('Excluir este investimento? Ele sai do cálculo de todos os meses.')) return; const r = await sb.from('invest_itens').delete().eq('id', it.id); if (r.error) return fail(r.error); d.close(); renderInvest(c); };
+}
+function openRet(c, it) {
+  const d = modal(`<div class="row"><h2>${it ? 'Editar' : 'Novo'} retorno</h2></div>
+    <label>O que veio</label><input name="descricao" required maxlength="100" placeholder="Ex.: Venda do projeto solar do cliente X" value="${esc(it?.descricao || '')}">
+    <div class="fr"><div><label>Valor (R$)</label><input name="valor" required inputmode="decimal" value="${it ? String(it.valor).replace('.', ',') : ''}"></div><div><label>Data</label><input type="date" name="data" required value="${it ? String(it.data).slice(0, 10) : todayS()}"></div></div>
+    <div class="mact">${it ? '<button type="button" class="btn danger" id="rDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="rX">Cancelar</button><button type="button" class="btn primary" id="rOk">Salvar</button></div>`);
+  const f = d.querySelector('form'); d.querySelector('#rX').onclick = () => d.close();
+  d.querySelector('#rOk').onclick = async () => {
+    const v = money(f.valor.value); if (!f.descricao.value.trim() || !(v >= 0) || !f.data.value) return toast('Preencha a descrição, o valor e a data');
+    const row = { client_id: c.id, descricao: f.descricao.value.trim(), valor: v, data: f.data.value };
+    const r = await (it ? sb.from('invest_retorno').update(row).eq('id', it.id) : sb.from('invest_retorno').insert(row)); if (r.error) return fail(r.error);
+    d.close(); toast('Retorno salvo'); renderInvest(c);
+  };
+  if (it) d.querySelector('#rDel').onclick = async () => { if (!confirm('Excluir este retorno?')) return; const r = await sb.from('invest_retorno').delete().eq('id', it.id); if (r.error) return fail(r.error); d.close(); renderInvest(c); };
+}
 
 
 // ======================= GESTOR v2: início, financeiro, tarefas, agência, ofertas =======================
