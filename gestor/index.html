@@ -336,6 +336,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .swc{font-size:10px;background:var(--line2);border-radius:99px;padding:0 6px;margin-left:3px}
 .swr{display:flex;flex-direction:column;gap:1px;font-size:13px;color:var(--dim)}.swk{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--text)}
 .swvh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.swvb{height:min(78dvh,760px);overflow:hidden}.swvb iframe{width:100%;height:100%;border:0;display:block}
+.qgrid{display:grid;grid-template-columns:repeat(7,minmax(86px,1fr));gap:8px;min-width:640px}.qd{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card,#fff);min-height:76px}.qd small{display:block;font-size:11px;opacity:.6;margin-bottom:4px}.qd b{display:block;font-size:13px;line-height:1.25}.qd span{font-size:12px;opacity:.45}.qd.on{border-color:var(--amber,#C9A24B);background:var(--amber-soft,#FBF3DF)}.qul{margin:6px 0 0;padding-left:18px;font-size:13px}.qul li{margin:2px 0}
 .ctabs{display:flex;gap:8px;margin:16px 0 14px;flex-wrap:wrap}
 .fun3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}.fch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:2px 2px 4px}
@@ -967,8 +968,8 @@ async function renderClient() {
         ${falta ? `<div class="warn">Faltam ${falta} ${falta === 1 ? 'pauta' : 'pautas'} pra bater a meta. <a href="#" id="fillMeta">Criar agora</a></div>` : '<div class="sub">Meta do mês batida.</div>'}</div>` : ''}
     </section>
 
-    <div class="ctabs"><button class="chip2" data-ct="prod">Produção</button><button class="chip2" data-ct="metas">Metas</button><button class="chip2" data-ct="invest">Investimento</button><button class="chip2" data-ct="swipe">Swipe file</button></div>
-    <div id="ctMetas" class="hidden"></div><div id="ctInvest" class="hidden"></div><div id="ctSwipe" class="hidden"></div><div id="ctProd">
+    <div class="ctabs"><button class="chip2" data-ct="prod">Produção</button><button class="chip2" data-ct="quadros">Quadros</button><button class="chip2" data-ct="metas">Metas</button><button class="chip2" data-ct="invest">Investimento</button><button class="chip2" data-ct="swipe">Swipe file</button></div>
+    <div id="ctQuadros" class="hidden"></div><div id="ctMetas" class="hidden"></div><div id="ctInvest" class="hidden"></div><div id="ctSwipe" class="hidden"></div><div id="ctProd">
     <div class="row" style="justify-content:space-between;margin:4px 0 14px">
       <div class="monthnav"><button class="btn small" id="prevM" aria-label="Mês anterior">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="nextM" aria-label="Próximo mês">›</button></div>
     </div>
@@ -1698,7 +1699,7 @@ const wkOf = d => { d = d ? new Date(d + 'T12:00') : new Date(); d.setHours(12, 
 const swFor = c => { const k = [c.name, c.instagram, handleOf(c.instagram)].filter(Boolean).map(x => String(x).toLowerCase()); return S.swipe.filter(x => k.includes(String(x.niche || '').toLowerCase())); };
 function ctInit(c) {
   S.ctab = S.ctab || 'prod';
-  const sh = () => { ['prod', 'metas', 'invest', 'swipe'].forEach(k => { const el = $('#ct' + k[0].toUpperCase() + k.slice(1)); if (el) el.classList.toggle('hidden', S.ctab !== k); }); $$('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === S.ctab)); if (S.ctab === 'metas') renderMetas(c); if (S.ctab === 'invest') renderInvest(c); if (S.ctab === 'swipe') renderCSwipe(c); };
+  const sh = () => { ['prod', 'quadros', 'metas', 'invest', 'swipe'].forEach(k => { const el = $('#ct' + k[0].toUpperCase() + k.slice(1)); if (el) el.classList.toggle('hidden', S.ctab !== k); }); $$('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === S.ctab)); if (S.ctab === 'quadros') renderQuadros(c); if (S.ctab === 'metas') renderMetas(c); if (S.ctab === 'invest') renderInvest(c); if (S.ctab === 'swipe') renderCSwipe(c); };
   $$('[data-ct]').forEach(b => b.onclick = () => { S.ctab = b.dataset.ct; sh(); });
   sh();
 }
@@ -1779,6 +1780,50 @@ wkForm.addEventListener('submit', async e => {
   const { error } = await sb.from('kpi_snaps').upsert(rows, { onConflict: 'client_id,week,metric' }); if (error) return fail(error);
   wkDlg.close(); toast('Semana registrada'); renderMetas(wkClient);
 });
+
+// ---------- quadros semanais por dia da semana (por cliente) ----------
+const DOWL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], DORD = [1, 2, 3, 4, 5, 6, 0];
+const qLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+const qDias = ds => { const n = DORD.filter(d => (ds || []).includes(d)).map(d => DOWL[d].toLowerCase().replace('-feira', '')); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || 'sem dia'; };
+async function renderQuadros(c) {
+  const host = $('#ctQuadros'); if (!host) return;
+  const r = await sb.from('quadros').select('*').eq('client_id', c.id).order('created_at');
+  if (r.error) { host.innerHTML = '<div class="empty">Não consegui carregar os quadros.</div>'; return fail(r.error); }
+  const Q = r.data, posts = (S.posts || []).filter(p => p.client_id === c.id && p.status !== 'cancelado');
+  const grid = DORD.map(d => { const qs = Q.filter(q => (q.dias || []).includes(d)); return `<div class="qd ${qs.length ? 'on' : ''}"><small>${DOWL[d]}</small>${qs.length ? qs.map(q => `<b>${esc(q.nome)}</b>`).join('') : '<span>livre</span>'}</div>`; }).join('');
+  const rows = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); const iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); Q.filter(q => (q.dias || []).includes(d.getDay())).forEach(q => rows.push({ d, iso, q })); }
+  host.innerHTML = `<div class="sub" style="margin:2px 0 12px">Cada dia da semana tem um quadro fixo no perfil de ${esc(c.name)}. Assim o conteúdo já nasce com tema e com a lista do que precisa ser juntado.</div>
+    <div class="hscroll"><div class="qgrid">${grid}</div></div>
+    <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 class="h2">Quadros</h2><button class="btn small" id="qAdd">+ Quadro</button></div>
+    ${Q.length ? Q.map(q => `<div class="card" style="margin-bottom:10px"><div class="row" style="gap:10px"><div style="flex:1;min-width:0"><b>${esc(q.nome)}</b><div class="sub">${esc(qDias(q.dias))}</div></div><button class="btn small ghost" data-q="${q.id}">Editar</button></div>
+      ${q.descricao ? `<div class="sub" style="margin-top:6px">${esc(q.descricao)}</div>` : ''}
+      ${(q.formatos || []).length ? `<div class="sub" style="margin-top:8px"><b>Formatos</b></div><ul class="qul">${q.formatos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${(q.campos || []).length ? `<div class="sub" style="margin-top:8px"><b>O que juntar pra produzir</b></div><ul class="qul">${q.campos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('') : '<div class="card"><div class="empty">Nenhum quadro ainda. Ex.: Quinta = prova social.</div></div>'}
+    <div class="row" style="margin:18px 0 8px"><h2 class="h2">Próximos 14 dias</h2></div>
+    <div class="card">${rows.length ? rows.map((x, i) => { const ps = posts.filter(p => p.publish_date === x.iso); return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:10px"><div style="width:62px"><b>${DOW[x.d.getDay()]}</b><div class="sub">${pad(x.d.getDate())}/${pad(x.d.getMonth() + 1)}</div></div><div style="flex:1;min-width:0"><b>${esc(x.q.nome)}</b><div class="sub">${ps.length ? ps.map(p => esc(p.title || '(sem título)') + ' · ' + esc(STG[p.status]?.label || '')).join(' | ') : 'ainda sem pauta nesse dia'}</div></div>${ps.length ? '' : `<button class="btn small" data-qnew="${i}">Criar pauta</button>`}</div>`; }).join('') : '<div class="empty">Cadastre um quadro pra ver as datas.</div>'}</div>`;
+  $('#qAdd').onclick = () => openQuadro(c, null);
+  $$('[data-q]', host).forEach(b => b.onclick = () => openQuadro(c, Q.find(q => q.id === b.dataset.q)));
+  $$('[data-qnew]', host).forEach(b => b.onclick = () => { const x = rows[+b.dataset.qnew]; openPost({ title: x.q.nome, publish_date: x.iso, notes: (x.q.campos || []).length ? 'Juntar:\n- ' + x.q.campos.join('\n- ') : '' }); });
+}
+function openQuadro(c, q) {
+  const d = modal(`<div class="row"><h2>${q ? 'Editar' : 'Novo'} quadro</h2></div>
+    <label>Nome do quadro</label><input name="nome" required maxlength="60" placeholder="Ex.: Prova social" value="${esc(q?.nome || '')}">
+    <label>Dias da semana</label><div class="row" style="gap:6px;flex-wrap:wrap">${DORD.map(n => `<label class="chip2 ${(q?.dias || []).includes(n) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" name="dia" value="${n}" ${(q?.dias || []).includes(n) ? 'checked' : ''} style="display:none">${DOW[n]}</label>`).join('')}</div>
+    <label>Ideia do quadro</label><input name="descricao" maxlength="200" value="${esc(q?.descricao || '')}">
+    <label>Formatos aceitos (um por linha)</label><textarea name="formatos" rows="3">${esc((q?.formatos || []).join('\n'))}</textarea>
+    <label>O que juntar pra produzir (um por linha)</label><textarea name="campos" rows="4">${esc((q?.campos || []).join('\n'))}</textarea>
+    <div class="mact">${q ? '<button type="button" class="btn danger" id="qDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="qX">Cancelar</button><button type="button" class="btn primary" id="qOk">Salvar</button></div>`, true);
+  const f = d.querySelector('form'); d.querySelector('#qX').onclick = () => d.close();
+  $$('input[name=dia]', d).forEach(i => i.onchange = () => i.parentElement.classList.toggle('on', i.checked));
+  d.querySelector('#qOk').onclick = async () => {
+    const dias = [...$$('input[name=dia]:checked', d)].map(i => +i.value);
+    if (!f.nome.value.trim() || !dias.length) return toast('Preencha o nome e marque ao menos um dia');
+    const row = { client_id: c.id, nome: f.nome.value.trim(), dias, descricao: f.descricao.value.trim() || null, formatos: qLines(f.formatos.value), campos: qLines(f.campos.value) };
+    const r = await (q ? sb.from('quadros').update(row).eq('id', q.id) : sb.from('quadros').insert(row)); if (r.error) return fail(r.error);
+    d.close(); toast('Quadro salvo'); renderQuadros(c);
+  };
+  if (q) d.querySelector('#qDel').onclick = async () => { if (!confirm('Excluir este quadro? As pautas já criadas não são afetadas.')) return; const r = await sb.from('quadros').delete().eq('id', q.id); if (r.error) return fail(r.error); d.close(); renderQuadros(c); };
+}
 
 // ---------- investimento em marketing + ROI (por cliente) ----------
 const mIso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01';
