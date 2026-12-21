@@ -1720,6 +1720,16 @@ async function renderCSwipe(c) {
   swBind();
 }
 // ---------- metas ----------
+function reportPrompt(c) {
+  const m = S.month, mes = monthLabel(m).toLowerCase(), start = iso(m), prev = iso(new Date(m.getFullYear(), m.getMonth() - 1, 1));
+  return `Gerar o relatório de ${mes} do cliente ${c.name}${c.instagram ? ' (@' + c.instagram + ')' : ''} no meu Gestor (omatsaldanha.com/gestor) e salvar lá.
+Dados do cliente: client_id ${c.id}. Mês: ${start} (mês anterior: ${prev}). Banco: Supabase do Gestor (conector Supabase).
+1) Peças do mês: ler a tabela posts (client_id acima, publish_date dentro do mês): título, formato, funil, pilar, status, data e link. Ler também goals e kpi_snaps desse cliente para comparar com as metas.
+2) Números precisos do Instagram: abrir o Meta Business Suite no meu Chrome (já logado), em Insights > Conteúdo, filtrar o mês e pegar por post: alcance, visualizações, curtidas, comentários, compartilhamentos, salvamentos e seguidores ganhos. Pegar também os totais do perfil do mês (alcance, visitas ao perfil, seguidores novos) e do mês anterior para comparar. Se o Meta pedir login ou bloquear, me avise em vez de contornar.
+3) Gravar os números por post na tabela metrics (upsert por client_id + ig_post_id; owner igual ao owner do cliente), sem duplicar o que já existe.
+4) Escrever o relatório em texto simples, sem markdown, com títulos em MAIÚSCULAS e listas com hífen. Conteúdo: resumo do mês em 3 linhas; números totais e comparação com o mês anterior; melhores e piores posts com o motivo provável; qual formato, dia da semana e etapa do funil rendeu mais; andamento das metas; o que repetir, o que parar e 3 próximos passos. Usar só números que você viu, e dizer quando algum dado não estiver disponível.
+5) Salvar o texto na tabela reports (client_id acima, month = ${start}, body = o relatório, owner igual ao do cliente; upsert por client_id + month). Ele aparece na aba Metas do cliente. No fim, me diga o que gravou e o que ficou sem número.`;
+}
 const sparkSvg = vals => { if (vals.length < 2) return ''; const w = 96, h = 26, mn = Math.min(...vals), mx = Math.max(...vals), r = (mx - mn) || 1; const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - mn) / r * (h - 6)).toFixed(1)}`).join(' '); return `<svg class="spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
 async function renderMetas(c) {
   const host = $('#ctMetas'); if (!host) return;
@@ -1746,7 +1756,11 @@ async function renderMetas(c) {
     <div class="row" style="justify-content:space-between;margin:14px 0 8px"><h2 class="h2">Metas de ${esc(c.name)}</h2><button class="btn small" id="addGoal">+ Meta</button></div>
     <div class="fun3">${GF.map(gcol).join('')}</div>
     ${loose.length ? `<h2 class="h2" style="margin:18px 0 8px">Sem etapa</h2><div class="goals">${loose.map(goalCard).join('')}</div>` : ''}
-    ${hist}`;
+    ${hist}
+    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0;flex:1 1 260px"><h2 class="h2">Relatório de ${esc(monthLabel(S.month).split(' ')[0].toLowerCase())}</h2><div class="sub">O Claude lê as peças do mês e os números do Instagram e escreve o relatório aqui. Toque no botão, envie o pedido e volte: ele aparece nesta tela.</div></div><div class="row" style="gap:8px"><button class="btn" id="repReload">Atualizar</button><button class="btn primary" id="genRep">Gerar com o Claude</button></div></div>
+      ${S.report?.body ? `<div id="repBody" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px;line-height:1.6">${esc(S.report.body)}</div><div class="sub" style="margin-top:10px">Atualizado em ${esc(new Date(S.report.updated_at || Date.now()).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}. Para editar o texto, use "Análise do mês" na aba Produção.</div>` : '<div class="empty" style="margin-top:12px">Ainda sem relatório deste mês.</div>'}</div>`;
+  $('#genRep').onclick = () => { window.open('https://claude.ai/new?q=' + encodeURIComponent(reportPrompt(c)), '_blank', 'noopener'); toast('Abri o Claude com o pedido pronto. É só enviar.'); };
+  $('#repReload').onclick = async () => { await renderClient(); toast('Relatório atualizado'); };
   $('#wkOpen').onclick = () => openWk(c, tracked);
   $('#addGoal').onclick = () => openGoal(c, { funnel: '' });
   $$('[data-addg]', host).forEach(b => b.onclick = () => openGoal(c, { funnel: b.dataset.addg }));
