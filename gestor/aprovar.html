@@ -43,6 +43,8 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.08}
 .sl li{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .sl li:first-child{border-top:0}
 .sl .d{font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}.sl .d small{display:block;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.sl .rt{display:flex;align-items:center;gap:11px}.sl .rt>div{min-width:0;flex:1}
+.rth{flex:none;width:42px;height:52px;border-radius:7px;background:var(--bg3) center/cover no-repeat;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
 .sl .t{min-width:0}.sl .t a{color:inherit;font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--line2)}.sl .t b{font-weight:600}
 .sl .t span{display:block;color:var(--dim);font-size:14px}
 @media (max-width:600px){.sl li{grid-template-columns:68px minmax(0,1fr)}.sl .s{grid-column:2}}
@@ -217,7 +219,7 @@ function schedHtml() {
       .map(([k2, v]) => `<div class="box"><b class="k">${k2}</b><div class="cap">${esc(v)}</div></div>`).join('');
     const go = inPosts.has(s.id) && s.status in GATES ? `<a class="btn ok sm" href="#p-${s.id}" data-go="${s.status}" data-id="${s.id}">Ir para aprovar</a>` : '';
     const detail = `<div class="sd" id="sd-${s.id}" hidden>${boxes || '<p class="none">O Studio ainda está detalhando esta ideia.</p>'}${go}</div>`;
-    return `<li>${date}<div class="t"><button type="button" class="tt" data-sd="${s.id}" aria-expanded="false" aria-controls="sd-${s.id}">${esc(s.title)}<i aria-hidden="true">›</i></button><span>${esc([FMT[s.format], FUN[s.funnel], s.pillar].filter(Boolean).join(' · '))}</span></div><div class="s"><span class="tag ${k}">${lab}</span></div>${detail}</li>`;
+    return `<li>${date}<div class="t rt">${rowThumb(D.posts.find(p => p.id === s.id) || s)}<div><button type="button" class="tt" data-sd="${s.id}" aria-expanded="false" aria-controls="sd-${s.id}">${esc(s.title)}<i aria-hidden="true">›</i></button><span>${esc([FMT[s.format], FUN[s.funnel], s.pillar].filter(Boolean).join(' · '))}</span></div></div><div class="s"><span class="tag ${k}">${lab}</span></div>${detail}</li>`;
   }).join('')}</ol></section>`;
 }
 function render() {
@@ -254,6 +256,9 @@ function render() {
   const all = $('#allOk'); if (all) all.onclick = approveAll;
   $$('.post').forEach(bind);
 }
+const GLYPH = { reels: '▶', carrossel: '▦', estatico: '■', stories: '◔' };
+function thumbOf(p) { const M = p.media || [], img = M.find(m => m.type === 'image') || M.find(m => m.poster); return img ? (img.type === 'image' ? img.url : img.poster) : (p.cover && p.cover.url) || null; }
+const rowThumb = p => { const th = p && thumbOf(p); return `<i class="rth"${th ? ` style="background-image:url('${esc(th)}')"` : ''} aria-hidden="true">${th ? '' : esc(GLYPH[p?.format] || '•')}</i>`; };
 function coverHtml(p, small) {
   if (p.cover?.url) return `<div class="capa ${small ? 'sm' : ''}"><span class="lbl">Capa</span><img src="${esc(p.cover.url)}" alt="Capa de ${esc(p.title)}" loading="lazy"></div>`;
   if (p.format === 'reels' && gate === 'post_aprovar') return `<div class="ph" style="--ar:9/16;max-width:180px"><div><b>Capa</b><span>Capa em produção</span></div></div>`;
@@ -262,6 +267,8 @@ function coverHtml(p, small) {
 function mediaHtml(p) {
   const M = p.media || [], vid = M.find(m => m.type === 'video'), imgs = M.filter(m => m.type === 'image');
   if (gate !== 'post_aprovar') {
+    const th = thumbOf(p);
+    if (th) return `<div class="capa"><span class="lbl">Prévia</span><img src="${esc(th)}" alt="Prévia de ${esc(p.title)}" loading="lazy"></div>`;
     const lbl = gate === 'pauta_aprovar' ? 'Ideia' : (p.format === 'reels' ? 'A gravar' : 'A produzir');
     const note = gate === 'pauta_aprovar' ? 'Aprove a ideia; o roteiro e a legenda vêm na próxima etapa.' : (p.format === 'reels' ? 'Roteiro e legenda para aprovar antes da gravação.' : 'Textos dos cards e legenda para aprovar antes da arte.');
     return `<div class="ph" style="--ar:${p.format === 'reels' ? '9/16' : '3/4'}"><div><b>${lbl}</b><span>${note}</span></div></div>${coverHtml(p, true)}`;

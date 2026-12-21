@@ -321,6 +321,8 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .stt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;padding:4px 9px;border-radius:6px;white-space:nowrap;background:var(--bg3);color:var(--dim)}
 .stt.done{background:var(--sage-soft);color:var(--sage)}.stt.ready{background:var(--amber-soft);color:var(--amber-ink)}.stt.wip{background:var(--blue-soft);color:var(--blue)}.stt.todo{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
 @media(max-width:600px){.sl li{grid-template-columns:64px minmax(0,1fr)}.sl .s{grid-column:2}}
+.sl .rt{display:flex;align-items:center;gap:11px;min-width:0}.sl .rt>div{min-width:0;flex:1}
+.rth{flex:none;width:42px;height:52px;border-radius:7px;background:var(--bg3) center/cover no-repeat;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line)}
 .fab{position:fixed;right:24px;bottom:24px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 20px;font-size:15px}
 @media(max-width:860px){.fab{bottom:86px;right:16px}}
 .cover{display:flex;gap:12px;align-items:center;margin-top:8px}.cover img{width:90px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
@@ -1051,7 +1053,9 @@ async function renderClient() {
   window.addEventListener('pointerup', () => { if (!dn) return; const cs = dn.cs; dn = null; if (mv) { cs.style.scrollSnapType = ''; cs.scrollTo({ left: idx(cs) * cs.clientWidth, behavior: 'smooth' }); setTimeout(() => { mv = false; }, 0); } });
   document.addEventListener('click', e => { if (mv && e.target.closest && e.target.closest('[data-cs]')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-function thumbOf(p) { const md = p.media || []; const img = md.find(x => x.type === 'image') || md.find(x => x.poster); return img ? (img.type === 'image' ? img.url : img.poster) : null; }
+function thumbOf(p) { const md = p.media || []; const img = md.find(x => x.type === 'image') || md.find(x => x.poster); return img ? (img.type === 'image' ? img.url : img.poster) : ((p.cover && p.cover.url) || null); }
+const GLYPH = { reels: '▶', carrossel: '▦', estatico: '■', stories: '◔' };
+const rowThumb = p => { const th = thumbOf(p); return `<i class="rth"${th ? ` style="background-image:url('${esc(th)}')"` : ''}>${th ? '' : (GLYPH[p.format] || '•')}</i>`; };
 function postCard(p) {
   const canc = p.status === 'cancelado', st = STG[p.status] || STG.pauta, th = thumbOf(p), md = p.media || [], imgs = md.filter(x => x.type === 'image'), slides = imgs.length > 1 && !md.some(x => x.type === 'video') ? imgs : [];
   const last = (S.approvals || []).find(a => a.post_id === p.id);
@@ -1226,8 +1230,8 @@ function schedHtml(c, inMonth, undated, start, end) {
   rows.sort((x, y) => x.d.localeCompare(y.d) || (x.free ? 1 : -1));
   const li = r => { const d = pd(r.d), date = `<div class="d"><small>${DOW[d.getDay()]}</small>${pad(d.getDate())}/${pad(d.getMonth() + 1)}</div>`;
     if (r.free) return `<li class="free" data-free="${r.d}">${date}<div class="t"><b>Faixa livre</b><span>toque para criar uma pauta neste dia</span></div><div class="s"><span class="stt todo">Livre</span></div></li>`;
-    const x = r.p; return `<li data-post="${x.id}">${date}<div class="t"><b>${esc(x.title || '(sem título)')}</b><span>${esc([FMT[x.format], FUN[x.funnel], x.pillar].filter(Boolean).join(' · '))}</span></div><div class="s"><span class="stt ${stKind(x.status)}">${esc(STG[x.status]?.label || '')}</span></div></li>`; };
-  const und = undated.map(x => `<li data-post="${x.id}"><div class="d"><small>auto</small>a definir</div><div class="t"><b>${esc(x.title || '(sem título)')}</b><span>${esc([FMT[x.format], FUN[x.funnel]].filter(Boolean).join(' · '))} · ganha data quando o cliente aprovar</span></div><div class="s"><span class="stt ${stKind(x.status)}">${esc(STG[x.status]?.label || '')}</span></div></li>`);
+    const x = r.p; return `<li data-post="${x.id}">${date}<div class="t rt">${rowThumb(x)}<div><b>${esc(x.title || '(sem título)')}</b><span>${esc([FMT[x.format], FUN[x.funnel], x.pillar].filter(Boolean).join(' · '))}</span></div></div><div class="s"><span class="stt ${stKind(x.status)}">${esc(STG[x.status]?.label || '')}</span></div></li>`; };
+  const und = undated.map(x => `<li data-post="${x.id}"><div class="d"><small>auto</small>a definir</div><div class="t rt">${rowThumb(x)}<div><b>${esc(x.title || '(sem título)')}</b><span>${esc([FMT[x.format], FUN[x.funnel]].filter(Boolean).join(' · '))} · ganha data quando o cliente aprovar</span></div></div><div class="s"><span class="stt ${stKind(x.status)}">${esc(STG[x.status]?.label || '')}</span></div></li>`);
   return rows.length || und.length ? `<ol class="sl">${rows.map(li).join('')}${und.join('')}</ol>` : '<div class="empty">Nenhuma peça neste mês ainda. Use o botão + Pauta.</div>';
 }
 async function autoDate(c) {
