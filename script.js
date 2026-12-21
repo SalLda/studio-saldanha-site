@@ -137,6 +137,9 @@
   const success = $('#success');
   const successLink = $('#successLink');
   const whatsInput = $('#whats');
+  const nascInput = $('#nascimento');
+  const hoje = new Date();
+  nascInput.max = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
   const areaInput = $('#area');
   const needInput = $('#necessidade');
 
@@ -165,16 +168,18 @@
 
     setError(nameInput, name.length < 2 ? 'Informa o teu nome.' : '');
     setError(whatsInput, digits.length < 10 ? 'Informa o teu WhatsApp com DDD.' : '');
+    const nasc = nascInput.value;
+    setError(nascInput, /^\d{4}-\d{2}-\d{2}$/.test(nasc) && nasc >= nascInput.min && nasc <= nascInput.max ? '' : 'Informa a tua data de nascimento.');
     setError(areaInput, areaInput.value ? '' : 'Escolhe a tua área de atuação.');
     setError(needInput, needInput.value ? '' : 'Escolhe o que tu quer resolver primeiro.');
 
-    [nameInput, whatsInput, areaInput, needInput].forEach((el) => {
+    [nameInput, whatsInput, nascInput, areaInput, needInput].forEach((el) => {
       if (el.getAttribute('aria-invalid') === 'true') errors.push(el);
     });
     return errors;
   };
 
-  [nameInput, whatsInput, areaInput, needInput].forEach((el) => {
+  [nameInput, whatsInput, nascInput, areaInput, needInput].forEach((el) => {
     el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') setError(el, ''); });
     el.addEventListener('change', () => { if (el.getAttribute('aria-invalid') === 'true') setError(el, ''); });
   });
@@ -193,6 +198,7 @@
     const data = {
       nome: nameInput.value.trim(),
       whatsapp: whatsInput.value.trim(),
+      nascimento: nascInput.value,
       area: areaInput.value,
       necessidade: needInput.value,
       pagina: location.href,
@@ -203,6 +209,7 @@
       '',
       `Nome: ${data.nome}`,
       `WhatsApp: ${data.whatsapp}`,
+      `Nascimento: ${data.nascimento.split('-').reverse().join('/')}`,
       `Área de atuação: ${data.area}`,
       `O que quero resolver primeiro: ${data.necessidade}`,
     ].join('\n');

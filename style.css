@@ -409,6 +409,8 @@ section[id] { scroll-margin-top: var(--header-h); }
 .field input:hover, .field select:hover { border-color: #5A554A; }
 .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-color: var(--amber); }
 .field [aria-invalid="true"] { border-color: var(--terra); }
+.field input[type="date"] { color-scheme: dark; text-align: left; }
+.field-hint { margin-top: 6px; font-size: .88rem; color: var(--faint); }
 .field-error { min-height: 0; margin-top: 6px; font-size: .88rem; color: var(--terra); }
 .field-error:empty { display: none; }
 
