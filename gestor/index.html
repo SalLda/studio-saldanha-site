@@ -1864,32 +1864,20 @@ wkForm.addEventListener('submit', async e => {
 // ---------- quadros semanais por dia da semana (por cliente) ----------
 const DOWL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], DORD = [1, 2, 3, 4, 5, 6, 0];
 const qLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
-const qDias = ds => { const n = DORD.filter(d => (ds || []).includes(d)).map(d => DOWL[d].toLowerCase().replace('-feira', '')); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || 'sem dia'; };
 async function renderQuadros(c) {
   const host = $('#ctQuadros'); if (!host) return;
   const r = await sb.from('quadros').select('*').eq('client_id', c.id).order('created_at');
   if (r.error) { host.innerHTML = '<div class="empty">Não consegui carregar os quadros.</div>'; return fail(r.error); }
-  const Q = r.data, posts = (S.posts || []).filter(p => p.client_id === c.id && p.status !== 'cancelado');
-  const grid = DORD.map(d => { const qs = Q.filter(q => (q.dias || []).includes(d)); return `<div class="qcol"><small>${DOWL[d]}</small>${qs.length ? qs.map(q => `<div class="qc" data-qc="${q.id}">${q.imagem_url ? `<img src="${esc(q.imagem_url)}" alt="" loading="lazy">` : '<div class="qph">+ imagem</div>'}<b>${esc(q.nome)}</b>${(q.formatos || []).length ? `<em>${esc(q.formatos[0])}</em>` : ''}</div>`).join('') : '<div class="qfree">livre</div>'}</div>`; }).join('');
-  const rows = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); const iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); Q.filter(q => (q.dias || []).includes(d.getDay())).forEach(q => rows.push({ d, iso, q })); }
-  host.innerHTML = `<div class="sub" style="margin:2px 0 12px">Cada dia da semana tem um quadro fixo no perfil de ${esc(c.name)}. Assim o conteúdo já nasce com tema e com a lista do que precisa ser juntado.</div>
-    <div class="hscroll"><div class="qgrid">${grid}</div></div>
-    <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 class="h2">Quadros</h2><button class="btn small" id="qAdd">+ Quadro</button></div>
-    ${Q.length ? Q.map(q => `<div class="card" style="margin-bottom:10px"><div class="row" style="gap:10px">${q.imagem_url ? `<img src="${esc(q.imagem_url)}" alt="" style="width:44px;height:55px;object-fit:cover;border-radius:8px">` : ''}<div style="flex:1;min-width:0"><b>${esc(q.nome)}</b><div class="sub">${esc(qDias(q.dias))}</div></div><button class="btn small ghost" data-q="${q.id}">Editar</button></div>
-      ${q.descricao ? `<div class="sub" style="margin-top:6px">${esc(q.descricao)}</div>` : ''}
-      ${(q.formatos || []).length ? `<div class="sub" style="margin-top:8px"><b>Formatos</b></div><ul class="qul">${q.formatos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${(q.campos || []).length ? `<div class="sub" style="margin-top:8px"><b>O que juntar pra produzir</b></div><ul class="qul">${q.campos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('') : '<div class="card"><div class="empty">Nenhum quadro ainda. Ex.: Quinta = prova social.</div></div>'}
-    <div class="row" style="margin:18px 0 8px"><h2 class="h2">Próximos 14 dias</h2></div>
-    <div class="card">${rows.length ? rows.map((x, i) => { const ps = posts.filter(p => p.publish_date === x.iso); return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:10px"><div style="width:62px"><b>${DOW[x.d.getDay()]}</b><div class="sub">${pad(x.d.getDate())}/${pad(x.d.getMonth() + 1)}</div></div><div style="flex:1;min-width:0"><b>${esc(x.q.nome)}</b><div class="sub">${ps.length ? ps.map(p => esc(p.title || '(sem título)') + ' · ' + esc(STG[p.status]?.label || '')).join(' | ') : 'ainda sem pauta nesse dia'}</div></div>${ps.length ? '' : `<button class="btn small" data-qnew="${i}">Criar pauta</button>`}</div>`; }).join('') : '<div class="empty">Cadastre um quadro pra ver as datas.</div>'}</div>`;
-  $('#qAdd').onclick = () => openQuadro(c, null);
-  $$('[data-q]', host).forEach(b => b.onclick = () => openQuadro(c, Q.find(q => q.id === b.dataset.q)));
+  const Q = r.data;
+  const grid = DORD.map(d => { const qs = Q.filter(q => (q.dias || []).includes(d)); return `<div class="qcol"><small>${DOWL[d]}</small>${qs.length ? qs.map(q => `<div class="qc" data-qc="${q.id}">${q.imagem_url ? `<img src="${esc(q.imagem_url)}" alt="" loading="lazy">` : '<div class="qph">+ imagem</div>'}<b>${esc(q.nome)}</b>${(q.formatos || []).length ? `<em>${esc(q.formatos[0])}</em>` : ''}</div>`).join('') : `<div class="qfree" data-qd="${d}" title="Adicionar quadro" style="cursor:pointer">livre</div>`}</div>`; }).join('');
+  host.innerHTML = `<div class="hscroll"><div class="qgrid">${grid}</div></div>`;
   $$('[data-qc]', host).forEach(b => b.onclick = () => openQuadro(c, Q.find(q => q.id === b.dataset.qc)));
-  $$('[data-qnew]', host).forEach(b => b.onclick = () => { const x = rows[+b.dataset.qnew]; openPost({ title: x.q.nome, publish_date: x.iso, notes: (x.q.campos || []).length ? 'Juntar:\n- ' + x.q.campos.join('\n- ') : '' }); });
+  $$('[data-qd]', host).forEach(b => b.onclick = () => openQuadro(c, null, [+b.dataset.qd]));
 }
-function openQuadro(c, q) {
+function openQuadro(c, q, dias0 = []) {
   const d = modal(`<div class="row"><h2>${q ? 'Editar' : 'Novo'} quadro</h2></div>
     <label>Nome do quadro</label><input name="nome" required maxlength="60" placeholder="Ex.: Prova social" value="${esc(q?.nome || '')}">
-    <label>Dias da semana</label><div class="row" style="gap:6px;flex-wrap:wrap">${DORD.map(n => `<label class="chip2 ${(q?.dias || []).includes(n) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" name="dia" value="${n}" ${(q?.dias || []).includes(n) ? 'checked' : ''} style="display:none">${DOW[n]}</label>`).join('')}</div>
+    <label>Dias da semana</label><div class="row" style="gap:6px;flex-wrap:wrap">${DORD.map(n => `<label class="chip2 ${(q?.dias || dias0).includes(n) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" name="dia" value="${n}" ${(q?.dias || dias0).includes(n) ? 'checked' : ''} style="display:none">${DOW[n]}</label>`).join('')}</div>
     <label>Imagem do quadro (referência de conteúdo/formato)</label><div id="qImgBox">${q?.imagem_url ? `<img class="qimg" src="${esc(q.imagem_url)}" alt="">` : '<div class="sub">Sem imagem</div>'}</div><div class="row" style="gap:8px"><button type="button" class="btn small" id="qImgBtn">Escolher imagem</button><button type="button" class="btn small ghost ${q?.imagem_url ? '' : 'hidden'}" id="qImgRm">Remover</button></div><input type="file" id="qImgFile" accept="image/*" class="hidden">
     <label>Ideia do quadro</label><input name="descricao" maxlength="200" value="${esc(q?.descricao || '')}">
     <label>Formatos aceitos (um por linha)</label><textarea name="formatos" rows="3">${esc((q?.formatos || []).join('\n'))}</textarea>
