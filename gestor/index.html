@@ -916,7 +916,7 @@ async function rerender() { const y = scrollY; await renderClient(); scrollTo(0,
 // ---------- cliente ----------
 function prodDashHtml(live, inMonth, undated, tgt, m) {
   const L = inMonth; if (!L.length && !undated.length) return '';
-  const meta = Math.max(tgt || 0, L.length + undated.length);
+  const meta = tgt || (L.length + undated.length);
   const n = a => L.filter(x => a.includes(x.status)).length;
   const feitos = n(['post_aprovar', 'agendar', 'agendado', 'publicado']), aprov = n(['agendar', 'agendado', 'publicado']), pub = n(['publicado']), espera = L.filter(x => CLIENT_STAGES.includes(x.status)).length;
   const pc = v => meta ? Math.min(100, Math.round(v / meta * 100)) : 0, C = 2 * Math.PI * 52;
