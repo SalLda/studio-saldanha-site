@@ -57,6 +57,13 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.08}
 .sl .sd .none{color:var(--dim);font-size:14px;margin:0}
 .sl .sd .btn{justify-self:start}
 /* etapas */
+.dash{margin:6px 0 26px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 22px 20px}
+.dash h2{font-family:var(--serif);font-size:22px;margin:0 0 2px}.dash .ds{color:var(--dim);font-size:14px;margin:0 0 18px}
+.dg{display:grid;grid-template-columns:150px 1fr;gap:26px;align-items:center}
+.ring{position:relative;width:150px;height:150px}.ring svg{transform:rotate(-90deg)}.ring .rc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring b{font-family:var(--serif);font-size:38px;line-height:1}.ring span{font-size:12px;color:var(--dim);margin-top:4px}
+.dm{display:grid;gap:14px}.dm .r{display:grid;grid-template-columns:110px 1fr 64px;gap:12px;align-items:center;font-size:14px}.dm .bar{height:10px;border-radius:99px;background:var(--bg3);overflow:hidden}.dm .bar i{display:block;height:100%;border-radius:99px}.dm .v{text-align:right;font-weight:600}.dm .v small{color:var(--dim);font-weight:400}
+.dk{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.dk span{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--dim)}.dk b{color:var(--text)}
+@media(max-width:560px){.dg{grid-template-columns:1fr;justify-items:center}.dm{width:100%}.dm .r{grid-template-columns:90px 1fr 56px}}
 .jr-wrap{margin:6px 0 24px}
 .jr{list-style:none;margin:0;padding:4px 2px 10px;display:flex;overflow-x:auto;scrollbar-width:thin}
 .jr li{flex:1 0 86px;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:4px}
@@ -200,6 +207,19 @@ const JOURNEY = [
   ['Agendado', 'Studio', ['agendar', 'agendado']],
   ['No ar', 'Feito', ['publicado']]
 ];
+function dashHtml() {
+  const t = new Date(), mk = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`, L = (D.schedule || []).filter(x => x.publish_date && x.publish_date.slice(0, 7) === mk);
+  if (!L.length) return '';
+  const ppw = +(D.client && D.client.posts_per_week) || 0, weeks = Math.ceil(new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() / 7), meta = Math.max(L.length, ppw ? ppw * weeks : 0);
+  const n = a => L.filter(x => a.includes(x.status)).length;
+  const feitos = n(['post_aprovar', 'agendar', 'agendado', 'publicado']), aprov = n(['agendar', 'agendado', 'publicado']), pub = n(['publicado']), falta = L.filter(x => x.status === 'pauta_aprovar' || x.status === 'copy_aprovar' || x.status === 'post_aprovar').length;
+  const pc = v => Math.min(100, Math.round(v / meta * 100)), C = 2 * Math.PI * 62, mes = t.toLocaleDateString('pt-BR', { month: 'long' });
+  const row = (l, v, col) => `<div class="r"><span>${l}</span><div class="bar"><i style="width:${pc(v)}%;background:${col}"></i></div><span class="v">${v}<small> / ${meta}</small></span></div>`;
+  return `<section class="dash" aria-label="Produção de conteúdo do mês"><h2>Produção de ${esc(mes)}</h2><p class="ds">Meta do mês: ${meta} conteúdos. Veja o quanto já foi feito, aprovado e publicado.</p>
+    <div class="dg"><div class="ring"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--bg3)" stroke-width="14"/><circle cx="75" cy="75" r="62" fill="none" stroke="var(--ok)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pc(pub) / 100)}"/></svg><div class="rc"><b>${pc(pub)}%</b><span>publicado</span></div></div>
+    <div class="dm">${row('Feitos', feitos, 'var(--wip)')}${row('Aprovados', aprov, 'var(--amber)')}${row('Publicados', pub, 'var(--ok)')}</div></div>
+    <div class="dk"><span><b>${falta}</b> ${falta === 1 ? 'item espera' : 'itens esperam'} sua aprovação</span><span><b>${Math.max(0, meta - L.length)}</b> a planejar</span></div></section>`;
+}
 function journeyHtml() {
   const L = schedList(); if (!L.length) return '';
   const cnt = JOURNEY.map(j => L.filter(s => j[2].includes(s.status)).length);
@@ -237,7 +257,7 @@ function render() {
     <p class="lede">${total ? `Tem ${total} ${total === 1 ? 'item esperando' : 'itens esperando'} você. Veja o cronograma e, abaixo, cada peça. Aprove uma por uma ou tudo de uma vez; se algo precisar mudar, toque em Pedir ajuste.` : 'Tudo respondido por aqui. Obrigado! Quando tiver material novo, ele aparece neste mesmo link.'}</p>
     ${plan?.objective ? `<div class="goal"><span style="font-size:22px">🎯</span><div><b>Objetivo do mês</b><div>${esc(plan.objective)}</div></div></div>` : ''}
   </header>
-  ${journeyHtml()}
+  ${dashHtml()}${journeyHtml()}
   ${schedHtml()}
   <div class="tabs">${Object.entries(GATES).map(([k, g]) => { const n = D.posts.filter(p => p.status === k).length; return `<button aria-pressed="${gate === k}" data-gate="${k}">${g[1]}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
   <div class="bar"><div class="bar-in">

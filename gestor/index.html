@@ -302,6 +302,7 @@ details.fold.tg>div{padding:0 14px 8px}details.tg>summary .th{flex:1 1 auto;min-
 .bwrap{background:var(--bg);color:var(--text);font-family:var(--sans);border-radius:24px;padding:4px 0 20px;margin:-4px 0 0}
 .bwrap h1,.bwrap .h2,.bwrap h2{font-family:var(--serif);font-weight:var(--dw,600);font-style:var(--ds,normal);text-transform:var(--dt,none)}
 .bwrap .btn.primary{background:var(--btn,var(--text));border-color:var(--btn,var(--text))}
+.gdash{display:grid;grid-template-columns:130px 1fr;gap:24px;align-items:center}.gdash .ring{position:relative;width:130px;height:130px}.gdash .ring svg{transform:rotate(-90deg)}.gdash .rc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.gdash .rc b{font-size:30px;line-height:1}.gdash .rc span{font-size:11.5px;color:var(--dim);margin-top:3px}.gdash .gm{display:grid;gap:12px}.gdash .gr{display:grid;grid-template-columns:96px 1fr 62px;gap:12px;align-items:center;font-size:14px}.gdash .gb{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.gdash .gb i{display:block;height:100%;border-radius:99px}.gdash .gv{text-align:right;font-weight:600}.gdash .gv small{color:var(--dim);font-weight:400}.gdash .gk{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.gdash .gk span{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--dim)}.gdash .gk b{color:var(--text)}@media(max-width:560px){.gdash{grid-template-columns:1fr;justify-items:center}.gdash .gm{width:100%}}
 .metaM{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
 .metaM .row b{font-size:15px}.metaM .bar{margin-top:2px}.metaM .warn{color:var(--terra);font-size:13.5px}
 .sl{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg2)}
@@ -338,7 +339,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .swc{font-size:10px;background:var(--line2);border-radius:99px;padding:0 6px;margin-left:3px}
 .swr{display:flex;flex-direction:column;gap:1px;font-size:13px;color:var(--dim)}.swk{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--text)}
 .swvh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.swvb{height:min(78dvh,760px);overflow:hidden}.swvb iframe{width:100%;height:100%;border:0;display:block}
-.qgrid{display:grid;grid-template-columns:repeat(7,minmax(86px,1fr));gap:8px;min-width:640px}.qd{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card,#fff);min-height:76px}.qd small{display:block;font-size:11px;opacity:.6;margin-bottom:4px}.qd b{display:block;font-size:13px;line-height:1.25}.qd span{font-size:12px;opacity:.45}.qd.on{border-color:var(--amber,#C9A24B);background:var(--amber-soft,#FBF3DF)}.qul{margin:6px 0 0;padding-left:18px;font-size:13px}.qul li{margin:2px 0}
+.qgrid{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));gap:10px;min-width:960px;align-items:start}.qcol{display:flex;flex-direction:column;gap:8px}.qcol>small{font-size:12px;font-weight:700;opacity:.7;padding:0 2px}.qc{border:1px solid var(--amber,#C9A24B);border-radius:12px;background:var(--amber-soft,#FBF3DF);overflow:hidden;cursor:pointer}.qc img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#0001}.qc .qph{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;font-size:11px;opacity:.5;text-align:center;padding:6px}.qc b{display:block;font-size:13px;line-height:1.25;padding:8px 9px 2px}.qc em{display:block;font-style:normal;font-size:11px;opacity:.65;padding:0 9px 9px}.qfree{border:1px dashed var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:12px;opacity:.45}.qimg{width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;margin:6px 0}.qd{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card,#fff);min-height:76px}.qd small{display:block;font-size:11px;opacity:.6;margin-bottom:4px}.qd b{display:block;font-size:13px;line-height:1.25}.qd span{font-size:12px;opacity:.45}.qd.on{border-color:var(--amber,#C9A24B);background:var(--amber-soft,#FBF3DF)}.qul{margin:6px 0 0;padding-left:18px;font-size:13px}.qul li{margin:2px 0}
 .ctabs{display:flex;gap:8px;margin:16px 0 14px;flex-wrap:wrap}
 .fun3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}.fch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:2px 2px 4px}
@@ -913,6 +914,18 @@ function route() { if (S.tab === 'resumo') renderOpsPage(); else if (S.tab === '
 async function rerender() { const y = scrollY; await renderClient(); scrollTo(0, y); }
 
 // ---------- cliente ----------
+function prodDashHtml(live, inMonth, undated, tgt, m) {
+  const L = inMonth; if (!L.length && !undated.length) return '';
+  const meta = Math.max(tgt || 0, L.length + undated.length);
+  const n = a => L.filter(x => a.includes(x.status)).length;
+  const feitos = n(['post_aprovar', 'agendar', 'agendado', 'publicado']), aprov = n(['agendar', 'agendado', 'publicado']), pub = n(['publicado']), espera = L.filter(x => CLIENT_STAGES.includes(x.status)).length;
+  const pc = v => meta ? Math.min(100, Math.round(v / meta * 100)) : 0, C = 2 * Math.PI * 52;
+  const row = (l, v, col) => `<div class="gr"><span>${l}</span><div class="gb"><i style="width:${pc(v)}%;background:${col}"></i></div><span class="gv">${v}<small> / ${meta}</small></span></div>`;
+  return `<section class="card"><div class="row"><h2 class="h2">Produção de ${monthLabel(m).split(' ')[0].toLowerCase()}</h2><span class="sp"></span><span class="sub">meta: ${meta} conteúdos</span></div>
+    <div class="gdash" style="margin-top:12px"><div class="ring"><svg width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="65" cy="65" r="52" fill="none" stroke="var(--sage)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pc(pub) / 100)}"/></svg><div class="rc"><b>${pc(pub)}%</b><span>publicado</span></div></div>
+    <div class="gm">${row('Feitos', feitos, 'var(--terra)')}${row('Aprovados', aprov, 'var(--amber)')}${row('Publicados', pub, 'var(--sage)')}</div></div>
+    <div class="gk"><span><b>${espera}</b> ${espera === 1 ? 'espera' : 'esperam'} o cliente</span><span><b>${undated.length}</b> sem data</span><span><b>${Math.max(0, meta - L.length - undated.length)}</b> a planejar</span></div></section>`;
+}
 async function renderClient() {
   const c = S.clients.find(x => x.id === S.tab); if (!c) return;
   const m = S.month, start = iso(m), end = iso(addMonths(m, 1)), prevStart = iso(addMonths(m, -1));
@@ -959,8 +972,8 @@ async function renderClient() {
           <a class="btn small" href="${esc(metaPlanner(c))}" target="_blank" rel="noopener">${ICON.cal}Planejador do Meta</a>
         </div></div>
       <div class="side">
-        <button class="btn primary" id="shareLink">${ICON.link}Link de aprovação${waitingClient ? ` · ${waitingClient}` : ''}</button>
-        ${toSend ? `<button class="btn amber" id="sendAll">Enviar ${toSend} pra aprovação</button>` : ''}
+        <button class="btn primary" id="shareLink">${ICON.link}Copiar link de aprovação${waitingClient ? ` · ${waitingClient}` : ''}</button>
+        ${toSend ? `<button class="btn amber" id="sendAll">Enviar ${toSend} para aprovação</button>` : ''}
         ${toProg.length ? `<button class="btn" id="progPosts">Programar posts · ${toProg.length}</button>` : ''}
         ${igLive(c) ? `<span class="badge igok" title="Posts em A agendar saem sozinhos no horário">Instagram conectado · @${esc(S.ig[c.id].ig_username)}</span>` : `<button class="btn small" id="igConnect">${ICON.ig}${S.ig?.[c.id] ? 'Reconectar Instagram' : 'Conectar Instagram'}</button>`}
         <button class="btn small ghost" id="editClient">Editar cliente</button>
@@ -981,6 +994,7 @@ async function renderClient() {
     ${unseen.length ? `<div class="notice"><span style="font-size:20px">💬</span><div style="flex:1"><b>${unseen.length} resposta(s) nova(s) do cliente</b>
       <ul class="hist">${unseen.slice(0, 6).map(a => { const p = S.posts.find(x => x.id === a.post_id); return `<li class="${a.decision === 'ajuste' ? 'aj' : 'ap'}"><b>${esc(a.by_name || 'Cliente')}</b> ${a.decision === 'aprovado' ? 'aprovou' : 'pediu ajuste em'} ${esc(STG[a.stage + '_aprovar']?.label.toLowerCase().replace('aprovação d', '') || a.stage)} de “${esc(p?.title || 'post')}”${a.target && a.target !== 'geral' ? ' (' + esc(a.target) + ')' : ''}${a.comment ? `: ${esc(a.comment)}` : ''}</li>`; }).join('')}</ul></div><button class="btn small" id="seenAll">Ok, vi</button></div>` : ''}
 
+    ${prodDashHtml(live, inMonth, undated, tgt, m)}
     <section class="card obj"><div class="ic">🎯</div><div><div class="sub" style="font-weight:600;color:var(--text)">Objetivo de ${monthLabel(m).toLowerCase()}</div>
       <textarea id="planObj" placeholder="Ex.: lançar a consulta domiciliar de filhotes e gerar 15 agendamentos pelo WhatsApp">${esc(S.plan?.objective || '')}</textarea>
       <div class="sub">Cada pauta diz como ajuda nesse objetivo. O cliente vê isso na página de aprovação.</div></div></section>
@@ -1808,12 +1822,12 @@ async function renderQuadros(c) {
   const r = await sb.from('quadros').select('*').eq('client_id', c.id).order('created_at');
   if (r.error) { host.innerHTML = '<div class="empty">Não consegui carregar os quadros.</div>'; return fail(r.error); }
   const Q = r.data, posts = (S.posts || []).filter(p => p.client_id === c.id && p.status !== 'cancelado');
-  const grid = DORD.map(d => { const qs = Q.filter(q => (q.dias || []).includes(d)); return `<div class="qd ${qs.length ? 'on' : ''}"><small>${DOWL[d]}</small>${qs.length ? qs.map(q => `<b>${esc(q.nome)}</b>`).join('') : '<span>livre</span>'}</div>`; }).join('');
+  const grid = DORD.map(d => { const qs = Q.filter(q => (q.dias || []).includes(d)); return `<div class="qcol"><small>${DOWL[d]}</small>${qs.length ? qs.map(q => `<div class="qc" data-qc="${q.id}">${q.imagem_url ? `<img src="${esc(q.imagem_url)}" alt="" loading="lazy">` : '<div class="qph">+ imagem</div>'}<b>${esc(q.nome)}</b>${(q.formatos || []).length ? `<em>${esc(q.formatos[0])}</em>` : ''}</div>`).join('') : '<div class="qfree">livre</div>'}</div>`; }).join('');
   const rows = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); const iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); Q.filter(q => (q.dias || []).includes(d.getDay())).forEach(q => rows.push({ d, iso, q })); }
   host.innerHTML = `<div class="sub" style="margin:2px 0 12px">Cada dia da semana tem um quadro fixo no perfil de ${esc(c.name)}. Assim o conteúdo já nasce com tema e com a lista do que precisa ser juntado.</div>
     <div class="hscroll"><div class="qgrid">${grid}</div></div>
     <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 class="h2">Quadros</h2><button class="btn small" id="qAdd">+ Quadro</button></div>
-    ${Q.length ? Q.map(q => `<div class="card" style="margin-bottom:10px"><div class="row" style="gap:10px"><div style="flex:1;min-width:0"><b>${esc(q.nome)}</b><div class="sub">${esc(qDias(q.dias))}</div></div><button class="btn small ghost" data-q="${q.id}">Editar</button></div>
+    ${Q.length ? Q.map(q => `<div class="card" style="margin-bottom:10px"><div class="row" style="gap:10px">${q.imagem_url ? `<img src="${esc(q.imagem_url)}" alt="" style="width:44px;height:55px;object-fit:cover;border-radius:8px">` : ''}<div style="flex:1;min-width:0"><b>${esc(q.nome)}</b><div class="sub">${esc(qDias(q.dias))}</div></div><button class="btn small ghost" data-q="${q.id}">Editar</button></div>
       ${q.descricao ? `<div class="sub" style="margin-top:6px">${esc(q.descricao)}</div>` : ''}
       ${(q.formatos || []).length ? `<div class="sub" style="margin-top:8px"><b>Formatos</b></div><ul class="qul">${q.formatos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${(q.campos || []).length ? `<div class="sub" style="margin-top:8px"><b>O que juntar pra produzir</b></div><ul class="qul">${q.campos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('') : '<div class="card"><div class="empty">Nenhum quadro ainda. Ex.: Quinta = prova social.</div></div>'}
@@ -1821,26 +1835,40 @@ async function renderQuadros(c) {
     <div class="card">${rows.length ? rows.map((x, i) => { const ps = posts.filter(p => p.publish_date === x.iso); return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:10px"><div style="width:62px"><b>${DOW[x.d.getDay()]}</b><div class="sub">${pad(x.d.getDate())}/${pad(x.d.getMonth() + 1)}</div></div><div style="flex:1;min-width:0"><b>${esc(x.q.nome)}</b><div class="sub">${ps.length ? ps.map(p => esc(p.title || '(sem título)') + ' · ' + esc(STG[p.status]?.label || '')).join(' | ') : 'ainda sem pauta nesse dia'}</div></div>${ps.length ? '' : `<button class="btn small" data-qnew="${i}">Criar pauta</button>`}</div>`; }).join('') : '<div class="empty">Cadastre um quadro pra ver as datas.</div>'}</div>`;
   $('#qAdd').onclick = () => openQuadro(c, null);
   $$('[data-q]', host).forEach(b => b.onclick = () => openQuadro(c, Q.find(q => q.id === b.dataset.q)));
+  $$('[data-qc]', host).forEach(b => b.onclick = () => openQuadro(c, Q.find(q => q.id === b.dataset.qc)));
   $$('[data-qnew]', host).forEach(b => b.onclick = () => { const x = rows[+b.dataset.qnew]; openPost({ title: x.q.nome, publish_date: x.iso, notes: (x.q.campos || []).length ? 'Juntar:\n- ' + x.q.campos.join('\n- ') : '' }); });
 }
 function openQuadro(c, q) {
   const d = modal(`<div class="row"><h2>${q ? 'Editar' : 'Novo'} quadro</h2></div>
     <label>Nome do quadro</label><input name="nome" required maxlength="60" placeholder="Ex.: Prova social" value="${esc(q?.nome || '')}">
     <label>Dias da semana</label><div class="row" style="gap:6px;flex-wrap:wrap">${DORD.map(n => `<label class="chip2 ${(q?.dias || []).includes(n) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" name="dia" value="${n}" ${(q?.dias || []).includes(n) ? 'checked' : ''} style="display:none">${DOW[n]}</label>`).join('')}</div>
+    <label>Imagem do quadro (referência de conteúdo/formato)</label><div id="qImgBox">${q?.imagem_url ? `<img class="qimg" src="${esc(q.imagem_url)}" alt="">` : '<div class="sub">Sem imagem</div>'}</div><div class="row" style="gap:8px"><button type="button" class="btn small" id="qImgBtn">Escolher imagem</button><button type="button" class="btn small ghost ${q?.imagem_url ? '' : 'hidden'}" id="qImgRm">Remover</button></div><input type="file" id="qImgFile" accept="image/*" class="hidden">
     <label>Ideia do quadro</label><input name="descricao" maxlength="200" value="${esc(q?.descricao || '')}">
     <label>Formatos aceitos (um por linha)</label><textarea name="formatos" rows="3">${esc((q?.formatos || []).join('\n'))}</textarea>
     <label>O que juntar pra produzir (um por linha)</label><textarea name="campos" rows="4">${esc((q?.campos || []).join('\n'))}</textarea>
     <div class="mact">${q ? '<button type="button" class="btn danger" id="qDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="qX">Cancelar</button><button type="button" class="btn primary" id="qOk">Salvar</button></div>`, true);
   const f = d.querySelector('form'); d.querySelector('#qX').onclick = () => d.close();
   $$('input[name=dia]', d).forEach(i => i.onchange = () => i.parentElement.classList.toggle('on', i.checked));
+  let img = q?.imagem_url ? { url: q.imagem_url, path: q.imagem_path } : null, oldPath = q?.imagem_path || null, upPaths = [];
+  const drawImg = () => { d.querySelector('#qImgBox').innerHTML = img ? `<img class="qimg" src="${esc(img.url)}" alt="">` : '<div class="sub">Sem imagem</div>'; d.querySelector('#qImgRm').classList.toggle('hidden', !img); };
+  d.querySelector('#qImgBtn').onclick = () => d.querySelector('#qImgFile').click();
+  d.querySelector('#qImgRm').onclick = () => { img = null; drawImg(); };
+  d.querySelector('#qImgFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const out = await GMedia.compressImage(f, 900, 0.8), path = `${c.id}/quadro-${Date.now()}.jpg`;
+      const { error } = await sb.storage.from('media').upload(path, out.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (error) throw error;
+      upPaths.push(path); img = { url: sb.storage.from('media').getPublicUrl(path).data.publicUrl, path }; drawImg();
+    } catch (err) { fail(err); }
+  };
   d.querySelector('#qOk').onclick = async () => {
     const dias = [...$$('input[name=dia]:checked', d)].map(i => +i.value);
     if (!f.nome.value.trim() || !dias.length) return toast('Preencha o nome e marque ao menos um dia');
-    const row = { client_id: c.id, nome: f.nome.value.trim(), dias, descricao: f.descricao.value.trim() || null, formatos: qLines(f.formatos.value), campos: qLines(f.campos.value) };
+    const row = { client_id: c.id, nome: f.nome.value.trim(), dias, descricao: f.descricao.value.trim() || null, formatos: qLines(f.formatos.value), campos: qLines(f.campos.value), imagem_url: img?.url || null, imagem_path: img?.path || null };
     const r = await (q ? sb.from('quadros').update(row).eq('id', q.id) : sb.from('quadros').insert(row)); if (r.error) return fail(r.error);
+    const dead = upPaths.filter(x => x !== img?.path).concat(oldPath && oldPath !== img?.path ? [oldPath] : []); if (dead.length) sb.storage.from('media').remove(dead);
     d.close(); toast('Quadro salvo'); renderQuadros(c);
   };
-  if (q) d.querySelector('#qDel').onclick = async () => { if (!confirm('Excluir este quadro? As pautas já criadas não são afetadas.')) return; const r = await sb.from('quadros').delete().eq('id', q.id); if (r.error) return fail(r.error); d.close(); renderQuadros(c); };
+  if (q) d.querySelector('#qDel').onclick = async () => { if (!confirm('Excluir este quadro? As pautas já criadas não são afetadas.')) return; const r = await sb.from('quadros').delete().eq('id', q.id); if (r.error) return fail(r.error); if (q.imagem_path) sb.storage.from('media').remove([q.imagem_path]); d.close(); renderQuadros(c); };
 }
 
 // ---------- investimento em marketing + ROI (por cliente) ----------
