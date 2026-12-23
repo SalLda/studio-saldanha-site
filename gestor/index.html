@@ -3091,7 +3091,7 @@ function openGen(kind, o = {}) {
 }
 
 // ---------- galerias: criar, subir fotos, preços, enviar ----------
-const GAL_MAX = 60;
+const GAL_MAX = 600;
 const slugG = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'foto';
 const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, n); };
 const brG = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(Math.round(v * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 });

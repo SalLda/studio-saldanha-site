@@ -43,27 +43,32 @@
 
   function dist(a, b) { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); }
 
-  // faces: [{item, desc, ...}]. Agrupamento por media das distancias. Dois rostos da MESMA foto nunca viram a mesma pessoa.
+  // faces: [{item, desc, ...}]. Agrupamento por media das distancias (average linkage, matriz atualizada na fusao).
+  // Dois rostos da MESMA foto nunca viram a mesma pessoa: a distancia vira Infinity e isso se propaga nas fusoes.
   function cluster(faces, th) {
     th = th || 0.5;
     const n = faces.length; if (!n) return [];
-    const D = Array.from({ length: n }, () => new Float32Array(n));
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) D[i][j] = D[j][i] = dist(faces[i].desc, faces[j].desc);
-    const cl = faces.map((f, i) => ({ m: [i], items: new Set([f.item]) }));
-    for (;;) {
-      let best = null, bd = th;
-      for (let a = 0; a < cl.length; a++) for (let b = a + 1; b < cl.length; b++) {
-        const A = cl[a], B = cl[b]; let clash = false;
-        for (const it of A.items) if (B.items.has(it)) { clash = true; break; }
-        if (clash) continue;
-        let s = 0; for (const i of A.m) for (const j of B.m) s += D[i][j];
-        const d = s / (A.m.length * B.m.length);
-        if (d < bd) { bd = d; best = [a, b]; }
-      }
-      if (!best) break;
-      const [a, b] = best; cl[a].m.push(...cl[b].m); for (const it of cl[b].items) cl[a].items.add(it); cl.splice(b, 1);
+    const D = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const d = faces[i].item === faces[j].item ? Infinity : dist(faces[i].desc, faces[j].desc);
+      D[i * n + j] = D[j * n + i] = d;
     }
-    return cl.map(c => c.m);
+    const alive = new Uint8Array(n).fill(1), size = new Float32Array(n).fill(1), mem = faces.map((_, i) => [i]);
+    for (;;) {
+      let bd = th, ba = -1, bb = -1;
+      for (let a = 0; a < n; a++) { if (!alive[a]) continue; const row = a * n; for (let b = a + 1; b < n; b++) { if (!alive[b]) continue; const d = D[row + b]; if (d < bd) { bd = d; ba = a; bb = b; } } }
+      if (ba < 0) break;
+      const sa = size[ba], sb = size[bb];
+      for (let c = 0; c < n; c++) {
+        if (!alive[c] || c === ba || c === bb) continue;
+        const x = D[ba * n + c], y = D[bb * n + c];
+        const d = (x === Infinity || y === Infinity) ? Infinity : (sa * x + sb * y) / (sa + sb);
+        D[ba * n + c] = D[c * n + ba] = d;
+      }
+      size[ba] = sa + sb; alive[bb] = 0; mem[ba].push(...mem[bb]);
+    }
+    const out = []; for (let i = 0; i < n; i++) if (alive[i]) out.push(mem[i]);
+    return out;
   }
 
   // Transforma grupos em "pessoas": foto de capa (rosto maior e mais nitido), caixa e lista de fotos.
