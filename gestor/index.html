@@ -3193,7 +3193,7 @@ async function galRostos(gid) {
     for (let i = 0; i < its.length; i++) {
       faceStatus(`Reconhecendo rostos: foto ${i + 1} de ${its.length}. Pode continuar usando o painel.`);
       try { const cv = await galFoto(its[i]); (await GFaces.detect(cv)).forEach(f => { f.item = its[i].id; faces.push(f); }); } catch (e) { /* foto que falhar e pulada */ }
-      await new Promise(ok => setTimeout(ok));
+      await new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); }); /* nao usa setTimeout: aba em segundo plano trava o timer em 1s ou mais por foto */
     }
     const ps = GFaces.pessoas(faces, GFaces.cluster(faces, 0.5), 60);
     const u = (await sb.auth.getUser()).data.user;
