@@ -83,7 +83,14 @@ a.link{color:var(--amber)}
 footer{color:var(--mut);font-size:12.5px;padding:30px 0}
 .faces{margin:2px 0 18px}
 .fh{display:flex;flex-direction:column;margin-bottom:8px}.fh b{font-size:15px}.fh span{color:var(--mut);font-size:13px}
-.fs{display:flex;gap:12px;overflow-x:auto;padding:6px 4px 12px;-webkit-overflow-scrolling:touch}
+.fs{display:flex;gap:12px;overflow-x:scroll;padding:6px 4px 14px;-webkit-overflow-scrolling:touch}
+.fw{position:relative}
+.fs{scrollbar-width:auto;scrollbar-color:var(--amber) var(--line)}
+.fs::-webkit-scrollbar{height:10px}
+.fs::-webkit-scrollbar-track{background:var(--line);border-radius:6px}
+.fs::-webkit-scrollbar-thumb{background:var(--amber);border-radius:6px}
+.fa{position:absolute;top:22px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px/1 'Space Grotesk',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2;padding:0}
+.fa.l{left:-6px}.fa.r{right:-6px}.fa.off{display:none}
 .face{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:2px solid var(--line);background-color:var(--card);background-repeat:no-repeat;padding:0;cursor:pointer;position:relative;transition:border-color .15s,box-shadow .15s}
 .face.on{border-color:var(--amber);box-shadow:0 0 0 3px rgba(240,180,41,.3)}
 .face i{position:absolute;right:-5px;bottom:-5px;min-width:21px;height:21px;border-radius:11px;background:var(--amber);color:#1C1C1C;font:700 11px/21px 'Space Grotesk',sans-serif;font-style:normal;text-align:center;padding:0 5px}
@@ -192,6 +199,11 @@ function render(){
   });
   document.querySelectorAll('.face').forEach(b=>b.onclick=()=>setFace(FILT&&b.classList.contains('on')?-1:+b.dataset.fp));
   const fa=$('#fball');if(fa)fa.onclick=()=>{if(FILT){FILT.forEach(id=>sel.add(id));sync()}};
+  (function(){const fs=$('#fs'),a=$('#fal'),b=$('#far');if(!fs||!a||!b)return;
+    const upd=()=>{a.classList.toggle('off',fs.scrollLeft<8);b.classList.toggle('off',fs.scrollLeft+fs.clientWidth>=fs.scrollWidth-8)};
+    a.onclick=()=>fs.scrollBy({left:-fs.clientWidth*.8,behavior:'smooth'});
+    b.onclick=()=>fs.scrollBy({left:fs.clientWidth*.8,behavior:'smooth'});
+    fs.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();setTimeout(upd,300)})();
   const fx=$('#fbx');if(fx)fx.onclick=()=>setFace(-1);
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(FILT)setFace(-1);TAB=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));applyVis();window.scrollTo({top:Math.max(0,$('#tabs').getBoundingClientRect().top+scrollY-8),behavior:'smooth'})});
   applyVis();
@@ -206,9 +218,9 @@ function faceCss(p){
 function faceHtml(){
   PE=(G.pessoas||[]).filter(p=>p&&p.itens&&p.itens.length&&faceCss(p));
   if(PE.length<2)return '';
-  return '<section class="faces"><div class="fh"><b>Procure pelo teu rosto</b><span>Toca em quem tu és pra ver só as fotos em que aparece.</span></div><div class="fs">'
+  return '<section class="faces"><div class="fh"><b>Procure pelo teu rosto</b><span>Toca em quem tu és pra ver só as fotos em que aparece.</span></div><div class="fw"><button type="button" class="fa l off" id="fal" aria-label="Rostos anteriores">&#8249;</button><button type="button" class="fa r" id="far" aria-label="Mais rostos">&#8250;</button><div class="fs" id="fs">'
    +PE.map((p,i)=>'<button type="button" class="face" data-fp="'+i+'" style="'+faceCss(p)+'" aria-label="Pessoa '+(i+1)+'">'+(p.itens.length>1?'<i>'+p.itens.length+'</i>':'')+'</button>').join('')
-   +'</div></section><div class="fbar" id="fbar"><span id="fbtxt"></span><button type="button" class="btn small" id="fball">Escolher todas</button><button type="button" class="btn small ghost" id="fbx">Ver todas</button></div>';
+   +'</div></div></section><div class="fbar" id="fbar"><span id="fbtxt"></span><button type="button" class="btn small" id="fball">Escolher todas</button><button type="button" class="btn small ghost" id="fbx">Ver todas</button></div>';
 }
 function setFace(i){
   FILT=i<0?null:new Set(PE[i].itens);
