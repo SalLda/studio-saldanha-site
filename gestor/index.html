@@ -3205,7 +3205,7 @@ async function galRostos(gid) {
     else fail(e);
   } finally { rostosRodando = false; faceStatus(''); }
 }
-async function galSobe(gid, files, pos0, reduz, base, onProg) {
+async function galSobe(gid, files, pos0, reduz, base, onProg, grupo, semRostos) {
   const done = []; let k = 0, fails = [];
   async function one(i) {
     const f = files[i];
@@ -3215,7 +3215,7 @@ async function galSobe(gid, files, pos0, reduz, base, onProg) {
       const b = await sb.storage.from('fotos-originais').upload(opath, orig, { contentType: 'image/jpeg', upsert: false }); if (b.error) { await sb.storage.from('fotos-previa').remove([path]); throw b.error; }
       const url = sb.storage.from('fotos-previa').getPublicUrl(path).data.publicUrl;
       /* o original tem nome proprio, diferente do preview: quem ve o preview nao consegue achar o original */
-      done[i] = { galeria_id: gid, drive_id: 'sb:' + opath, nome: `${base}-${String(pos0 + i + 1).padStart(2, '0')}.jpg`, preview: url, w, h, pos: pos0 + i };
+      done[i] = { galeria_id: gid, drive_id: 'sb:' + opath, nome: `${base}-${String(pos0 + i + 1).padStart(2, '0')}.jpg`, preview: url, w, h, pos: pos0 + i, ...(grupo ? { grupo } : {}) };
     } catch (e) { fails.push(f.name + ': ' + (e.message || e)); }
     onProg(++k, files.length);
   }
@@ -3223,7 +3223,7 @@ async function galSobe(gid, files, pos0, reduz, base, onProg) {
   await Promise.all([worker(), worker(), worker()]);
   const rows = done.filter(Boolean);
   if (rows.length) { const r = await sb.from('foto_itens').insert(rows); if (r.error) throw r.error; }
-  if (rows.length) setTimeout(() => galRostos(gid), 400);
+  if (rows.length && !semRostos) setTimeout(() => galRostos(gid), 400);
   return { ok: rows.length, fails };
 }
 function galFilesBox(id) { return `<div class="gdrop" id="${id}"><input type="file" accept="image/*" multiple hidden><b>Escolher fotos</b><span class="sub">ou arrasta aqui · até ${GAL_MAX} fotos · JPG</span><div class="gcount sub" data-c></div></div>`; }
@@ -3288,6 +3288,7 @@ function openPrecos(g, n) {
 }
 function openAddFotos(g, n) {
   const d = modal(`<div class="row"><h2>+ Fotos · ${esc(g.nome || g.titulo)}</h2></div><p class="sub">Hoje tem ${n}. Máximo ${GAL_MAX} por vez.</p>${galFilesBox('gfb2')}
+    <label>Aba dessas fotos (opcional, ex.: Turma 2)</label><input name="grupo" placeholder="Deixa vazio se a galeria não tem abas">
     <label>Qualidade das originais</label><select name="q"><option value="1">Reduzidas (3000 px)</option><option value="0">Arquivo original sem mexer</option></select>
     <div class="sub" id="gProg" style="display:none;margin-top:10px"></div><div class="bar" id="gBar" style="display:none;margin-top:6px"><i style="width:0%"></i></div>
     <div class="mact"><button type="button" class="btn" id="aX">Cancelar</button><div class="sp"></div><button type="button" class="btn primary" id="aGo">Subir fotos</button></div>`);
@@ -3299,7 +3300,7 @@ function openAddFotos(g, n) {
     try {
       const mx = await sb.from('foto_itens').select('pos,nome').eq('galeria_id', g.id).order('pos', { ascending: false }).limit(1);
       const pos0 = mx.data && mx.data[0] ? mx.data[0].pos + 1 : 0;
-      const r = await galSobe(g.id, files, pos0, d.querySelector('[name=q]').value === '1', slugG(g.nome || g.titulo), (k, t) => { pr.textContent = `Subindo ${k} de ${t}…`; bar.firstElementChild.style.width = Math.round(k / t * 100) + '%'; });
+      const r = await galSobe(g.id, files, pos0, d.querySelector('[name=q]').value === '1', slugG(g.nome || g.titulo), (k, t) => { pr.textContent = `Subindo ${k} de ${t}…`; bar.firstElementChild.style.width = Math.round(k / t * 100) + '%'; }, (d.querySelector('[name=grupo]').value || '').trim(), n + files.length > 300);
       d.close(); await viewFotos(); toast(`${r.ok} foto(s) adicionada(s)${r.fails.length ? ', ' + r.fails.length + ' falharam' : ''}`);
       if (r.ok) { const g2 = F.fotos.g.find(x => x.id === g.id); if (g2) openPrecos(g2, n + r.ok); }
     } catch (e) { fail(e); btn.disabled = false; pr.textContent = 'Deu erro: ' + (e.message || e); }
