@@ -91,6 +91,11 @@ footer{color:var(--mut);font-size:12.5px;padding:30px 0}
 .fbar.show{display:flex}.fbar span{flex:1 1 160px;font-size:14px;color:var(--mut)}
 .btn.small{padding:8px 14px;font-size:14px;border-radius:10px}
 .ph.hid{display:none}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 6px;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:600 14px 'Space Grotesk',sans-serif;cursor:pointer;white-space:nowrap}
+.tab em{font-style:normal;color:var(--mut);font-weight:500;margin-left:4px}
+.tab.on{background:var(--amber);border-color:var(--amber);color:#1C1C1C}.tab.on em{color:#1C1C1C;opacity:.7}
+.tabs.dim{opacity:.45}
 
 </style>
 </head>
@@ -123,7 +128,15 @@ const qs=new URLSearchParams(location.search);
 const TOKEN=qs.get('t')||'';
 const brl=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2});
 let G=null, sel=new Set(), poll=null, lbIdx=0, PAID=null;
-let FILT=null, PE=[];
+let FILT=null, PE=[], TAB=null, GR=[];
+const gname=x=>x.grupo||'Outras';
+function vis(x){return FILT?FILT.has(x.id):(!GR.length||gname(x)===TAB)}
+function applyVis(){document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('hid',!vis(G.itens[+p.dataset.i])));const t=$('#tabs');if(t)t.classList.toggle('dim',!!FILT)}
+function tabsHtml(){
+  GR=[...new Set(G.itens.map(gname))];if(GR.length<2){GR=[];return ''}
+  if(!TAB||!GR.includes(TAB))TAB=GR[0];
+  return '<nav class="tabs" id="tabs">'+GR.map(g=>'<button type="button" class="tab'+(g===TAB?' on':'')+'" data-tab="'+esc(g)+'">'+esc(g)+'<em>'+G.itens.filter(x=>gname(x)===g).length+'</em></button>').join('')+'</nav>';
+}
 
 // menor preço em centavos para exatamente n fotos combinando pacotes
 function melhor(n,tiers){
@@ -167,7 +180,7 @@ function render(){
   $('#app').innerHTML='<header><div class="brand">omatsaldanha</div><h1>'+esc(G.titulo)+'</h1>'
    +'<p class="lead">Oi! Sou o Matheus. Separei essas fotos pra ti. Toca no círculo pra escolher as que mais gostou, paga pelo Pix e as originais, em alta qualidade, liberam na hora.</p>'
    +'<div class="tiers">'+tiersHtml()+'</div><p class="how">Toca na foto pra ver maior. A marca d\'água sai nas originais.</p></header>'
-   +faceHtml()
+   +tabsHtml()+faceHtml()
    +'<div class="grid" id="grid">'+its.map((x,i)=>'<figure class="ph" data-i="'+i+'"><img src="'+esc(x.preview)+'" width="'+x.w+'" height="'+x.h+'" loading="lazy" draggable="false" alt="Foto '+(i+1)+'">'
    +'<button class="pick" data-id="'+x.id+'" aria-label="Escolher foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></figure>').join('')+'</div>'
    +'<footer>Fotos por Matheus Saldanha, Pelotas/RS. Pagamento via Pix processado pelo Asaas. Os rostos são agrupados automaticamente, só dentro desta galeria, sem guardar dado biométrico.</footer>';
@@ -180,6 +193,8 @@ function render(){
   document.querySelectorAll('.face').forEach(b=>b.onclick=()=>setFace(FILT&&b.classList.contains('on')?-1:+b.dataset.fp));
   const fa=$('#fball');if(fa)fa.onclick=()=>{if(FILT){FILT.forEach(id=>sel.add(id));sync()}};
   const fx=$('#fbx');if(fx)fx.onclick=()=>setFace(-1);
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(FILT)setFace(-1);TAB=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));applyVis();window.scrollTo({top:Math.max(0,$('#tabs').getBoundingClientRect().top+scrollY-8),behavior:'smooth'})});
+  applyVis();
   sync();
 }
 
@@ -198,7 +213,7 @@ function faceHtml(){
 function setFace(i){
   FILT=i<0?null:new Set(PE[i].itens);
   document.querySelectorAll('.face').forEach(b=>b.classList.toggle('on',+b.dataset.fp===i));
-  document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('hid',!!FILT&&!FILT.has(G.itens[+p.dataset.i].id)));
+  applyVis();
   const fb=$('#fbar');if(fb){fb.classList.toggle('show',!!FILT);if(FILT){$('#fbtxt').textContent=FILT.size+' foto'+(FILT.size>1?'s':'')+' com esse rosto';fb.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 }
 
@@ -230,7 +245,7 @@ function paintLb(){
   $('#lbcount').textContent=(lbIdx+1)+' de '+G.itens.length;
   const on=sel.has(x.id);$('#lbs').textContent=on?'Escolhida (tirar)':'Escolher essa foto';$('#lbs').className='btn'+(on?' moss':'');
 }
-function stepLb(d){const n=G.itens.length;let j=lbIdx;for(let k=0;k<n;k++){j=(j+d+n)%n;if(!FILT||FILT.has(G.itens[j].id))break}lbIdx=j;paintLb()}
+function stepLb(d){const n=G.itens.length;let j=lbIdx;for(let k=0;k<n;k++){j=(j+d+n)%n;if(vis(G.itens[j]))break}lbIdx=j;paintLb()}
 $('#lbx').onclick=()=>$('#lb').classList.remove('show');
 $('#lbp').onclick=()=>stepLb(-1);$('#lbn').onclick=()=>stepLb(1);
 $('#lbs').onclick=()=>{toggle(G.itens[lbIdx].id);paintLb()};
