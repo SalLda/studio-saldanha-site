@@ -632,6 +632,17 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
   .gmenu{right:auto;left:0}
 }
   .igbox{margin:4px 0 12px}.badge.igok{background:var(--amber-soft,#e8f3ea);color:var(--amber-ink,#1e6b3a)}
+
+.mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mk-it{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
+.mk-it:last-of-type{border-bottom:0}
+.mk-it input[type=checkbox]{width:20px;height:20px;accent-color:#1F1C17;flex:none}
+.mk-it.done span{text-decoration:line-through;color:var(--dim)}
+.mk-it .x{margin-left:auto;border:0;background:transparent;color:var(--dim);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px}
+.mk-add{display:flex;gap:8px;margin-top:10px}.mk-add input{flex:1}
+.mk-note{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mk-note:last-child{border-bottom:0}.mk-note .sp{flex:1}
+@media(max-width:640px){.mk-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2026,9 +2037,10 @@ const NAVI = {
   clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>',
   agencia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   ofertas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>',
-  fotos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+  fotos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  mercado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2.2l2 11h10.3l2-8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>'
 };
-const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos' };
+const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos', mercado: 'Mercado' };
 
 const F = { rec: [], ent: [], debts: [], set: {}, tasks: [], tpl: [], offers: [], leads: [], docs: [], posts: [], m: firstOfMonth(new Date()), ftab: 'resumo', atab: 'resumo', ttab: 'resumo', scope: 'todos', sel: null, ready: false };
 
@@ -2275,7 +2287,7 @@ function setView(v) {
   if (v === 'clientes') { renderTabs(); route(); } else rerenderView();
 }
 function rerenderView() {
-  const y = scrollY; ({ inicio: viewInicio, financeiro: viewFin, tarefas: viewTasks, agencia: viewAgency, ofertas: viewOffers, fotos: viewFotos })[S.view]?.();
+  const y = scrollY; ({ inicio: viewInicio, financeiro: viewFin, tarefas: viewTasks, agencia: viewAgency, ofertas: viewOffers, fotos: viewFotos, mercado: viewMercado })[S.view]?.();
   if (S.view !== 'clientes') scrollTo(0, y);
 }
 function pageHead(title, sub, right = '') { return `<div class="phead"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="sp"></div>${right}</div>`; }
@@ -3852,6 +3864,74 @@ function paintFotos() {
     } catch (e) { fail(e); }
     viewFotos();
   });
+}
+
+
+// ---------- mercado ----------
+const MK_DEF = { meta: 500, listas: {
+  almoco: ['Arroz', 'Feijão', 'Ovos', 'Sobrecoxa/coxa', 'Carne moída', 'Massa', 'Molho de tomate', 'Legumes', 'Lentilha'],
+  cafe: ['Café Melitta', 'Panqueca de aveia com banana', 'Leite', 'Pão caseiro ou de forma', 'Ovo', 'Queijo (1 kg ou 700 g)'] }, checks: {}, notas: [] };
+const MKL = { almoco: 'Almoço / Janta', cafe: 'Café' };
+let MK_M = null;
+function mkData() {
+  let d = F.set.mercado;
+  if (!d) { d = JSON.parse(JSON.stringify(MK_DEF)); d.listas = Object.fromEntries(Object.entries(d.listas).map(([k, a]) => [k, a.map((n, i) => ({ id: k[0] + i, n }))])); F.set.mercado = d; }
+  return d;
+}
+const mkSave = () => saveSet('mercado', F.set.mercado);
+const mkYM = m => (typeof m === 'string' ? m : iso(m)).slice(0, 7);
+async function mkOpenFoto(path) { const { data, error } = await sb.storage.from('agency-docs').createSignedUrl(path, 3600); if (error) return fail(error); window.open(data.signedUrl, '_blank', 'noopener'); }
+function viewMercado() {
+  const d = mkData(); if (!MK_M) MK_M = firstOfMonth(new Date());
+  const ym = mkYM(MK_M), notas = d.notas.filter(n => (n.date || '').startsWith(ym)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const total = notas.reduce((a, n) => a + (Number(n.total) || 0), 0), meta = Number(d.meta) || 0, pct = meta ? Math.min(100, total / meta * 100) : 0, over = meta && total > meta;
+  const ck = d.checks[ym] || {};
+  const list = k => { const a = d.listas[k], done = a.filter(x => ck[x.id]).length;
+    return `<div class="card"><div class="row"><h2 class="h2">${MKL[k]}</h2><div class="sp"></div><span class="sub">${done}/${a.length} no carrinho</span></div>
+      ${a.map(x => `<div class="mk-it ${ck[x.id] ? 'done' : ''}"><input type="checkbox" data-ck="${x.id}" ${ck[x.id] ? 'checked' : ''}><span>${esc(x.n)}</span><button class="x" data-rm="${k}:${x.id}" title="Tirar da lista">×</button></div>`).join('') || '<div class="empty">Lista vazia.</div>'}
+      <div class="mk-add"><input data-new="${k}" placeholder="Adicionar item"><button class="btn small" data-addk="${k}">Adicionar</button></div></div>`; };
+  const hist = []; for (let i = 1; i <= 6; i++) { const m = addMonths(MK_M, -i), y = mkYM(m), t = d.notas.filter(n => (n.date || '').startsWith(y)).reduce((a, n) => a + (Number(n.total) || 0), 0); if (t) hist.push(`<div class="mk-note"><b>${monthLabel(m)}</b><div class="sp"></div><span>${BRL(t)}</span></div>`); }
+  $('#main').innerHTML = pageHead('Mercado', 'Lista fixa do mês e notas fiscais das compras',
+    `<div class="row" style="gap:6px"><button class="btn small" id="mkP">‹</button><b style="min-width:130px;text-align:center">${monthLabel(MK_M)}</b><button class="btn small" id="mkN">›</button></div>`) +
+   `<div class="card"><div class="row"><h2 class="h2">Gasto no mês</h2><div class="sp"></div><button class="btn small" id="mkMeta">Meta ${BRL(meta)}</button></div>
+     <div style="font-size:26px;font-weight:700;margin:6px 0">${BRL(total)} <span class="sub" style="font-weight:400">${meta ? (over ? `· ${BRL(total - meta)} acima da meta` : `· restam ${BRL(meta - total)}`) : ''}</span></div>
+     <div class="bar dark"><i style="width:${pct}%${over ? ';background:#B3402A' : ''}"></i></div></div>
+   <div class="mk-grid">${list('almoco')}${list('cafe')}</div>
+   <div class="card"><div class="row"><h2 class="h2">Notas fiscais</h2><div class="sp"></div><button class="btn primary small" id="mkNota">+ Nota do mês</button></div>
+     ${notas.map(n => `<div class="mk-note"><div><b>${esc(n.loja || 'Mercado')}</b><div class="sub">${n.date ? new Date(n.date + 'T12:00').toLocaleDateString('pt-BR') : ''}${n.obs ? ' · ' + esc(n.obs) : ''}</div></div><div class="sp"></div><b>${BRL(n.total)}</b>${n.path ? `<button class="btn small" data-foto="${n.id}">Ver nota</button>` : ''}<button class="btn small" data-ed="${n.id}">Editar</button></div>`).join('') || '<div class="empty">Nenhuma nota neste mês. Tire a foto da nota fiscal e salve aqui.</div>'}
+   </div>
+   ${hist.length ? `<div class="card"><h2 class="h2">Meses anteriores</h2>${hist.join('')}</div>` : ''}`;
+  $('#mkP').onclick = () => { MK_M = addMonths(MK_M, -1); viewMercado(); }; $('#mkN').onclick = () => { MK_M = addMonths(MK_M, 1); viewMercado(); };
+  $('#mkMeta').onclick = async () => { const v = prompt('Meta mensal de mercado (R$):', meta); if (v === null) return; const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); if (isNaN(n) || n < 0) return toast('Valor inválido'); d.meta = n; await mkSave(); viewMercado(); };
+  $$('#main [data-ck]').forEach(c => c.onchange = async () => { (d.checks[ym] = d.checks[ym] || {})[c.dataset.ck] = c.checked; await mkSave(); viewMercado(); });
+  $$('#main [data-rm]').forEach(b => b.onclick = async () => { const [k, id] = b.dataset.rm.split(':'); d.listas[k] = d.listas[k].filter(x => x.id !== id); await mkSave(); viewMercado(); });
+  const add = async k => { const i = $(`#main [data-new="${k}"]`), n = i.value.trim(); if (!n) return; d.listas[k].push({ id: k[0] + Date.now().toString(36), n }); await mkSave(); viewMercado(); };
+  $$('#main [data-addk]').forEach(b => b.onclick = () => add(b.dataset.addk)); $$('#main [data-new]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') add(i.dataset.new); });
+  $$('#main [data-foto]').forEach(b => b.onclick = () => mkOpenFoto(d.notas.find(n => n.id === b.dataset.foto).path));
+  $$('#main [data-ed]').forEach(b => b.onclick = () => mkNota(d.notas.find(n => n.id === b.dataset.ed)));
+  $('#mkNota').onclick = () => mkNota(null);
+}
+function mkNota(x0) {
+  const d = mkData(), x = x0 || { date: todayS(), loja: '', total: '', obs: '' }; let file = null;
+  const m = modal(`<h2>${x0 ? 'Editar nota' : 'Nota fiscal do mercado'}</h2>
+   <div class="fr"><div><label>Data da compra</label><input type="date" id="mkD" value="${x.date || ''}"></div><div><label>Total (R$)</label><input id="mkT" inputmode="decimal" value="${x.total === '' ? '' : String(x.total).replace('.', ',')}" placeholder="0,00"></div></div>
+   <label>Mercado</label><input id="mkL" value="${esc(x.loja || '')}" placeholder="Ex.: Mercado do bairro">
+   <label>Foto da nota (a imagem é reduzida antes de salvar)</label><div class="row"><input type="file" id="mkF" accept="image/*" style="flex:1">${x.path ? '<button type="button" class="btn small" id="mkV">Ver foto salva</button>' : ''}</div>
+   <label>Observação</label><input id="mkO" value="${esc(x.obs || '')}" placeholder="Opcional">
+   <div class="mact">${x0 ? '<button type="button" class="btn danger" id="mkDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="mkC">Cancelar</button><button type="button" class="btn primary" id="mkS">Salvar</button></div>`, true);
+  m.querySelector('#mkF').onchange = e => { file = e.target.files[0] || null; }; m.querySelector('#mkC').onclick = () => m.close();
+  if (x.path) m.querySelector('#mkV').onclick = () => mkOpenFoto(x.path);
+  if (x0) m.querySelector('#mkDel').onclick = async () => { if (!confirm('Excluir esta nota e a foto salva? Não dá para desfazer.')) return; if (x0.path) await sb.storage.from('agency-docs').remove([x0.path]); d.notas = d.notas.filter(n => n.id !== x0.id); await mkSave(); m.close(); viewMercado(); };
+  m.querySelector('#mkS').onclick = async () => {
+    const total = parseFloat(m.querySelector('#mkT').value.replace(/\./g, '').replace(',', '.')), date = m.querySelector('#mkD').value;
+    if (isNaN(total) || total < 0) return toast('Informe o total da nota'); if (!date) return toast('Informe a data');
+    let path = x.path || null, oldPath = null;
+    if (file) { try { const out = await GMedia.compressImage(file, 1500, 0.72); const np = `${S.user.id}/mercado/${date.slice(0, 7)}-${Date.now().toString(36)}.jpg`;
+      const up = await sb.storage.from('agency-docs').upload(np, out.blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) return fail(up.error); oldPath = path; path = np; } catch (e) { return fail(e); } }
+    const row = { id: x.id || 'n' + Date.now().toString(36), date, total, loja: m.querySelector('#mkL').value.trim(), obs: m.querySelector('#mkO').value.trim(), path };
+    if (x0) Object.assign(d.notas.find(n => n.id === x0.id), row); else d.notas.push(row);
+    await mkSave(); if (oldPath) sb.storage.from('agency-docs').remove([oldPath]);
+    MK_M = firstOfMonth(new Date(date + 'T12:00')); m.close(); toast('Nota salva'); viewMercado(); };
 }
 
 // ---------- shell ----------
