@@ -566,6 +566,43 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 #rail .rfoot #logout{color:var(--faint)}
 /* contas fixas: título de seção igual aos outros, sem pílula em caixa alta */
 .sep{border-top:1px solid var(--line2);padding-top:26px}
+/* planejamento mês a mês */
+.pl-goals{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.pl-goal{flex:1 1 200px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh)}
+.pl-goal b{font-size:14px}.pl-goal span{font-size:13px;color:var(--dim)}.pl-goal em{font-style:normal;font-weight:700;font-family:var(--serif);font-size:19px}
+.pl-goal.ok{border-color:#BFD6BF;background:var(--sage-soft)}
+.pl-chart{display:flex;align-items:stretch;gap:6px;height:170px;margin-top:10px}
+.pl-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pl-col em{font-style:normal;font-size:11px;color:var(--dim);white-space:nowrap}
+.pl-col .pl-pb{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.pl-col i{display:block;width:100%;max-width:46px;background:var(--amber);border-radius:8px 8px 3px 3px}
+.pl-col i.neg{background:var(--terra)}
+.pl-col span{font-size:11.5px;color:var(--faint);text-transform:capitalize}
+.plt{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.plhd,.plr{display:grid;grid-template-columns:minmax(120px,1.5fr) repeat(4,minmax(0,1fr)) 16px;gap:8px;align-items:center;padding:12px 16px}
+.plhd{font-size:12px;color:var(--faint);font-weight:600;background:var(--bg3);border-bottom:1px solid var(--line)}
+.plhd span:not(:first-child),.plr>span:not(.pl-m){text-align:right}
+.plm{border-bottom:1px solid var(--line)}.plm:last-child{border-bottom:0}
+.plr{cursor:pointer;list-style:none}.plr::-webkit-details-marker{display:none}.plr:hover{background:#FCFAF4}
+.plr .pl-m{font-family:var(--serif);font-size:16px}
+.plr .pl-i{color:var(--sage);font-weight:600}.plr .pl-o{color:var(--terra);font-weight:600}
+.plr .pl-s{font-weight:700}.plr .pl-s.neg{color:var(--red)}.plr .pl-c{font-weight:700}
+.plr .pl-v{color:var(--faint);transition:transform .15s;text-align:right}
+.plm[open]>.plr .pl-v{transform:rotate(90deg)}
+.plb{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;padding:2px 16px 18px;background:#FCFAF4}
+.plh{display:flex;font-family:var(--serif);font-size:16px;padding:8px 0 4px;border-bottom:2px solid var(--text)}
+.plh span{margin-left:auto;font-family:var(--sans);font-size:14px;font-weight:700}
+.pll{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;font:inherit;color:inherit}
+.pll:hover{background:#F6F0E1}.pll>div{flex:1;min-width:0}.pll b{font-weight:600}
+.pll .fa{font-weight:600;white-space:nowrap}.pll.off{opacity:.45}.pll.off .fa{text-decoration:line-through}
+.pl-tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.pl-tag.fim{background:var(--sage-soft);color:var(--sage)}.pl-tag.ini{background:var(--blue-soft);color:var(--blue)}
+@media(max-width:640px){
+  .plhd,.plr{grid-template-columns:minmax(84px,1.2fr) minmax(0,1fr) minmax(0,1fr) 14px;padding:12px}
+  .plhd .hm,.plr .pl-i,.plr .pl-o{display:none}.plb{grid-template-columns:1fr}
+  .pl-col em{font-size:9.5px}
+}
+
 .sechead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:none;color:var(--text);padding:0;margin:0 0 8px;border-radius:0}
 .sechead span{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:-.01em;text-transform:none}
 .sechead small{color:var(--dim);font-size:13px}
@@ -2520,15 +2557,16 @@ function openCats(focus) {
 }
 
 function viewFin() {
-  const m = F.m, tabs = [['lanc', 'Lançamentos'], ['resumo', 'Resumo'], ['gastos', 'Gastos por categoria']];
+  const m = F.m, plan = F.ftab === 'plano', tabs = [['plano', 'Planejamento'], ['lanc', 'Lançamentos'], ['resumo', 'Resumo'], ['gastos', 'Gastos por categoria']];
   $('#main').innerHTML = `<div class="wrap2">${pageHead('Financeiro', 'Tudo que entra e sai, separado em PJ e pessoa física.')}<details class="fold" data-k="fin-q"><summary>Lançar por texto</summary><div id="qHold"></div></details>
-  <div class="row" style="margin:6px 0 14px"><div class="monthnav"><button class="btn small" id="fPrev">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="fNext">›</button></div><div class="sp"></div>
-   <div class="seg" id="fScope">${[['todos', 'Tudo'], ['pj', 'PJ'], ['pf', 'Pessoa física']].map(([k, l]) => `<button type="button" data-s="${k}" class="${F.scope === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  ${plan ? '' : `<div class="row" style="margin:6px 0 14px"><div class="monthnav"><button class="btn small" id="fPrev">‹</button><strong>${monthLabel(m)}</strong><button class="btn small" id="fNext">›</button></div><div class="sp"></div>
+   <div class="seg" id="fScope">${[['todos', 'Tudo'], ['pj', 'PJ'], ['pf', 'Pessoa física']].map(([k, l]) => `<button type="button" data-s="${k}" class="${F.scope === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`}
   <div class="seg tabs2" id="fTabs">${tabs.map(([k, l]) => `<button type="button" data-t="${k}" class="${F.ftab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="fBody"></div></div>`;
   qMount();
-  $('#fPrev').onclick = async () => { F.m = addMonths(F.m, -1); await finMonth(); viewFin(); }; $('#fNext').onclick = async () => { F.m = addMonths(F.m, 1); await finMonth(); viewFin(); };
-  $$('#fScope [data-s]').forEach(b => b.onclick = () => { F.scope = b.dataset.s; viewFin(); }); $$('#fTabs [data-t]').forEach(b => b.onclick = () => { F.ftab = b.dataset.t; viewFin(); });
-  (({ resumo: finResumo, lanc: finLanc, gastos: finGastos })[F.ftab] || finResumo)($('#fBody'));
+  if (!plan) { $('#fPrev').onclick = async () => { F.m = addMonths(F.m, -1); await finMonth(); viewFin(); }; $('#fNext').onclick = async () => { F.m = addMonths(F.m, 1); await finMonth(); viewFin(); };
+  $$('#fScope [data-s]').forEach(b => b.onclick = () => { F.scope = b.dataset.s; viewFin(); }); }
+  $$('#fTabs [data-t]').forEach(b => b.onclick = () => { F.ftab = b.dataset.t; viewFin(); });
+  (({ plano: finPlano, resumo: finResumo, lanc: finLanc, gastos: finGastos })[F.ftab] || finResumo)($('#fBody'));
 }
 async function finMonth() { try { const from = iso(F.m); if (!F.ent.some(e => e.date >= from.slice(0, 7) + '-01' && e.date <= from.slice(0, 7) + '-31')) { const to = iso(new Date(F.m.getFullYear(), F.m.getMonth() + 1, 0)); const r = await sb.from('fin_entries').select('*').gte('date', from).lte('date', to); if (r.data?.length) F.ent.push(...r.data.filter(x => !F.ent.some(y => y.id === x.id))); }
   if (F.m >= firstOfMonth(new Date())) await ensureEntries(F.m); } catch (e) { fail(e); } }
@@ -2565,6 +2603,77 @@ function openBreak(kind) {
   d.querySelector('#bkClose').onclick = () => d.close();
   d.querySelector('#bkSet')?.addEventListener('click', () => { d.close(); adjustBalance(); });
   d.querySelectorAll('[data-be]').forEach(b => b.onclick = () => { const e = F.ent.find(x => x.id === b.dataset.be); d.close(); if (e) openEntry(e); });
+}
+// ---------- planejamento: projeção mês a mês ----------
+const PLAN_N = 12;
+const planCfg = () => { const p = F.set.plano || {}; return { lines: p.lines || [], ovr: p.ovr || {} }; };
+async function savePlan(p) { await saveSet('plano', p); rerenderView(); }
+const planBRL = n => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const mesCurto = d => d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') + '/' + String(d.getFullYear()).slice(2);
+const planK = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v));
+// tudo que entra/sai em um mês, a partir das contas fixas reais + ajustes do plano (premissas)
+function planLines(m) {
+  const P = planCfg(), from = iso(m), to = iso(new Date(m.getFullYear(), m.getMonth() + 1, 0)), ym = from.slice(0, 7), L = [];
+  F.rec.forEach(r => {
+    if (!r.active) return;
+    const n = r.rule === 'orcamento' ? ((!r.start_date || r.start_date <= to) && (!r.end_date || r.end_date >= from) ? 1 : 0) : recDates(r, m).length;
+    if (!n) return;
+    const o = P.ovr[r.id], unit = o == null ? +r.amount : +o;
+    L.push({ id: r.id, src: 'rec', kind: r.kind, name: r.name, unit, real: +r.amount, ovr: o != null, n, amount: unit * n, weekly: r.rule === 'semanal', budget: r.rule === 'orcamento',
+      last: !!r.end_date && r.end_date >= from && r.end_date <= to, first: !!r.start_date && r.start_date >= from && r.start_date <= to });
+  });
+  P.lines.forEach(l => { if ((l.from && l.from > ym) || (l.to && l.to < ym)) return;
+    L.push({ id: l.id, src: 'line', kind: l.kind, name: l.name, unit: +l.amount, real: +l.amount, ovr: false, n: 1, amount: +l.amount, last: l.to === ym, first: l.from === ym }); });
+  return L;
+}
+function planBuild() {
+  const m0 = F.pm || addMonths(firstOfMonth(new Date()), 1); let cum = 0;
+  const months = Array.from({ length: PLAN_N }, (_, i) => { const m = addMonths(m0, i), L = planLines(m), sum = k => L.filter(x => x.kind === k).reduce((a, x) => a + x.amount, 0), inn = sum('in'), out = sum('out');
+    cum += inn - out; return { m, L, inn, out, sobra: inn - out, cum }; });
+  let acc = 0; const goals = getGoals().map(g => { const rest = Math.max(0, +g.target - (+g.saved || 0)); acc += rest; return { g, rest, hit: rest <= 0 ? -1 : months.findIndex(x => x.cum >= acc) }; });
+  return { m0, months, goals };
+}
+function finPlano(el) {
+  const { m0, months, goals } = planBuild(), n = months.length, last = months[n - 1], tot = months.reduce((a, x) => a + x.sobra, 0), P = planCfg();
+  const worst = months.reduce((a, x) => x.sobra < a.sobra ? x : a, months[0]), mx = Math.max(1, ...months.map(x => Math.abs(x.sobra)));
+  const goalHtml = goals.map(({ g, rest, hit }) => `<div class="pl-goal ${rest <= 0 || hit >= 0 ? 'ok' : ''}"><b>${esc(g.name)}</b><em>${BRL(g.target)}</em><span>${rest <= 0 ? 'meta batida' : hit >= 0 ? 'bate em ' + monthLabel(months[hit].m).toLowerCase() : 'depois de ' + mesCurto(last.m)}</span></div>`).join('');
+  const tag = l => (l.last ? `<i class="pl-tag fim">${l.kind === 'out' ? 'última parcela' : 'último mês'}</i>` : '') + (l.first ? '<i class="pl-tag ini">começa aqui</i>' : '');
+  const det = l => [l.weekly ? `${l.n}× ${BRL(l.unit)}` : '', l.budget ? 'orçamento do mês' : '', l.src === 'line' ? 'linha do plano' : '', l.ovr ? (l.unit === 0 ? 'fora do plano' : `no plano ${BRL(l.unit)} · real ${BRL(l.real)}`) : ''].filter(Boolean).join(' · ');
+  const side = (t, kd, x, tot) => { const L = x.L.filter(l => l.kind === kd).sort((a, b) => (b.amount - a.amount) || a.name.localeCompare(b.name));
+    return `<div class="plc"><div class="plh">${t}<span>${BRL(tot)}</span></div>${L.map(l => `<button type="button" class="pll ${l.amount === 0 ? 'off' : ''}" data-pk="${l.src}:${l.id}"><div><b>${esc(l.name)}</b>${tag(l)}${det(l) ? `<span class="sub" style="display:block">${esc(det(l))}</span>` : ''}</div><span class="fa">${BRL(l.amount)}</span></button>`).join('') || '<div class="empty sm">Nada neste mês.</div>'}</div>`; };
+  const rows = months.map((x, i) => `<details class="plm" ${i === 0 ? 'open' : ''}><summary class="plr"><span class="pl-m">${monthLabel(x.m)}</span><span class="pl-i">${planBRL(x.inn)}</span><span class="pl-o">${planBRL(x.out)}</span><span class="pl-s ${x.sobra < 0 ? 'neg' : ''}">${planBRL(x.sobra)}</span><span class="pl-c">${planBRL(x.cum)}</span><span class="pl-v">›</span></summary><div class="plb">${side('Entra', 'in', x, x.inn)}${side('Sai', 'out', x, x.out)}</div></details>`).join('');
+  const prem = [...F.rec.filter(r => P.ovr[r.id] != null).map(r => P.ovr[r.id] === 0 ? `${r.name}: fora do plano` : `${r.name}: ${BRL(P.ovr[r.id])} (real ${BRL(r.amount)})`), ...P.lines.map(l => `${l.name}: ${BRL(l.amount)} por mês${l.from ? ' a partir de ' + l.from : ''}${l.to ? ' até ' + l.to : ''}`)];
+  el.innerHTML = `<div class="row" style="margin:6px 0 4px"><div class="monthnav"><button class="btn small" id="pPrev">‹</button><strong>${mesCurto(m0)} a ${mesCurto(last.m)}</strong><button class="btn small" id="pNext">›</button></div><div class="sp"></div><button class="btn small ghost" id="pAll">Expandir tudo</button><button class="btn small" id="pAdd">+ linha no plano</button></div>
+  <div class="kpis4"><div class="kpi"><span>Sobra média por mês</span><b class="${tot >= 0 ? 'up' : 'down'}">${planBRL(tot / n)}</b><em>entra menos sai, em ${n} meses</em></div>
+   <div class="kpi hi"><span>Acumulado em ${n} meses</span><b>${planBRL(last.cum)}</b><em>sem contar o saldo de hoje</em></div>
+   <div class="kpi"><span>Mês mais apertado</span><b class="${worst.sobra >= 0 ? 'up' : 'down'}">${planBRL(worst.sobra)}</b><em>${monthLabel(worst.m).toLowerCase()}</em></div>
+   <div class="kpi"><span>Ritmo no fim do período</span><b class="up">${planBRL(last.sobra)}</b><em>por mês, em ${mesCurto(last.m)}</em></div></div>
+  <div class="pl-goals">${goalHtml}</div>
+  <div class="card"><div class="row"><h2 class="h2">Quanto sobra em cada mês</h2><div class="sp"></div><span class="sub">entradas menos saídas</span></div><div class="pl-chart">${months.map(x => `<div class="pl-col" title="${esc(monthLabel(x.m))}: ${esc(BRL(x.sobra))}"><em>${x.sobra < 0 ? '−' : ''}${planK(x.sobra)}</em><div class="pl-pb"><i class="${x.sobra < 0 ? 'neg' : ''}" style="height:${Math.max(3, Math.abs(x.sobra) / mx * 100)}%"></i></div><span>${mesCurto(x.m).split('/')[0]}</span></div>`).join('')}</div></div>
+  <div class="plt"><div class="plhd"><span>Mês</span><span class="hm">Entra</span><span class="hm">Sai</span><span>Sobra</span><span>Acumulado</span><span></span></div>${rows}</div>
+  <div class="note ok" style="margin-top:14px"><b>Como ler:</b> toque no mês para ver a lista do que entra e do que sai. Toque numa linha para mudar o valor só no plano (as contas fixas reais não mudam).${prem.length ? `<br><b>Premissas deste plano:</b> ${prem.map(esc).join(' · ')}.` : ''}<br>Não entram: saldo de hoje, lazer, saídas, imposto do PJ e imprevistos.</div>`;
+  $('#pPrev').onclick = () => { F.pm = addMonths(m0, -1); viewFin(); }; $('#pNext').onclick = () => { F.pm = addMonths(m0, 1); viewFin(); };
+  $('#pAll').onclick = e => { const ds = $$('.plm', el), open = ds.some(d => !d.open); ds.forEach(d => d.open = open); e.target.textContent = open ? 'Recolher tudo' : 'Expandir tudo'; };
+  $('#pAdd').onclick = planAddLine; $$('[data-pk]', el).forEach(b => b.onclick = () => planEdit(b.dataset.pk));
+}
+async function planEdit(key) {
+  const [src, id] = key.split(/:(.+)/), P = planCfg();
+  if (src === 'line') { const l = P.lines.find(x => x.id === id); if (!l) return;
+    const v = prompt(`${l.name}: valor por mês no plano (R$).\nPara apagar a linha escreva: apagar`, String(l.amount).replace('.', ',')); if (v === null) return;
+    if (/^apagar$/i.test(v.trim())) { if (confirm(`Apagar "${l.name}" do plano?`)) await savePlan({ ...P, lines: P.lines.filter(x => x.id !== id) }); return; }
+    const n = money(v); if (!isFinite(n) || n < 0) return toast('Valor inválido'); l.amount = n; return savePlan(P); }
+  const r = F.rec.find(x => x.id === id); if (!r) return; const o = P.ovr[id];
+  const v = prompt(`${r.name}: quanto entra no plano por ${r.rule === 'semanal' ? 'ocorrência' : 'mês'} (R$)?\nValor real hoje: ${String(r.amount).replace('.', ',')}.\nDigite 0 para tirar do plano. Deixe vazio para voltar ao valor real.`, o == null ? '' : String(o).replace('.', ',')); if (v === null) return;
+  if (!v.trim()) delete P.ovr[id]; else { const n = money(v); if (!isFinite(n) || n < 0) return toast('Valor inválido'); P.ovr[id] = n; }
+  await savePlan(P);
+}
+async function planAddLine() {
+  const name = prompt('Nome da linha (ex.: Freela, Parcela nova, Aumento):'); if (!name || !name.trim()) return;
+  const kd = (prompt('É entrada ou saída? Escreva: entrada ou saida', 'entrada') || '').trim().toLowerCase(), kind = kd.startsWith('s') ? 'out' : kd.startsWith('e') ? 'in' : null; if (!kind) return toast('Escreva entrada ou saida');
+  const amount = money(prompt('Valor por mês (R$):')); if (!isFinite(amount) || amount <= 0) return toast('Valor inválido');
+  const from = (prompt('A partir de que mês? (AAAA-MM, vazio = já vale)', '') || '').trim(), to = (prompt('Até que mês? (AAAA-MM, vazio = sem fim)', '') || '').trim(), re = /^\d{4}-\d{2}$/;
+  if ((from && !re.test(from)) || (to && !re.test(to))) return toast('Use o formato AAAA-MM, por exemplo 2027-05');
+  const P = planCfg(); await savePlan({ ...P, lines: [...P.lines, { id: 'p' + Date.now(), kind, name: name.trim(), amount, from: from || null, to: to || null }] });
 }
 function finResumo(el) {
   const m = F.m, s = sums(m, F.scope), sobra = s.inAll - s.outAll;
