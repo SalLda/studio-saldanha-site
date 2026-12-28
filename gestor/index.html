@@ -643,6 +643,26 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .mk-note{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .mk-note:last-child{border-bottom:0}.mk-note .sp{flex:1}
 @media(max-width:640px){.mk-grid{grid-template-columns:1fr}}
+
+.mt-hero{position:relative;border-radius:20px;overflow:hidden;background:#1F1C17;min-height:190px}
+.mt-mos{display:flex;flex-wrap:wrap;gap:4px}
+.mt-mos figure{position:relative;margin:0;height:var(--mh,210px);overflow:hidden;background:#3a342a}
+.mt-mos img{width:100%;height:100%;object-fit:cover;display:block}
+.mt-mos button{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(31,28,23,.75);color:#fff;font-size:17px;line-height:1;cursor:pointer;opacity:0}
+.mt-mos figure:hover button,.mt-mos button:focus-visible{opacity:1}@media(hover:none){.mt-mos button{opacity:1}}
+.mt-vazio{padding:44px 24px;color:#CFC6B2;text-align:center}.mt-hero.drag{outline:3px dashed var(--amber);outline-offset:-8px}
+.mt-word{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 22px;color:#fff}
+.mt-word small{display:block;color:#CFC6B2;font-size:13px}.mt-word b{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1.1;color:var(--amber)}.mt-word .sp{flex:1}
+.mt-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px}.mt-nav button{flex:none}
+.mt-s{border-top:5px solid var(--c);scroll-margin-top:12px}
+.mt-g{padding:15px 0;border-top:1px solid var(--line)}.mt-g:first-of-type{border-top:0}
+.mt-gt{display:flex;gap:12px;align-items:flex-start}.mt-gt>div:first-child{flex:1;min-width:0}.mt-gt b{font-size:15.5px;line-height:1.35}
+.mt-gt .btn{min-height:36px}.mt-g .bar i{background:var(--c)}.mt-g details{margin-top:8px;font-size:13.5px;color:var(--dim)}.mt-g summary{cursor:pointer;width:max-content;max-width:100%}
+.mt-g dl{margin:8px 0 4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px}.mt-g dt{font-weight:600;color:var(--text)}.mt-g dd{margin:0}
+.mt-st{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}.mt-st input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#1F1C17}.mt-st.on span{text-decoration:line-through;color:var(--dim)}
+.mt-id{display:flex;flex-direction:column;gap:6px;margin-top:10px}.mt-id button{text-align:left;white-space:normal;justify-content:flex-start;border-radius:12px}
+@media(max-width:640px){.mt-mos{--mh:140px}.mt-word b{font-size:27px}}
+@media(max-width:900px){#bnav{justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none}#bnav button{flex:1 0 60px!important}}
 </style>
 </head>
 <body>
@@ -2038,9 +2058,10 @@ const NAVI = {
   agencia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   ofertas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>',
   fotos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-  mercado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2.2l2 11h10.3l2-8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>'
+  mercado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2.2l2 11h10.3l2-8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
+  metas27: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6.5-11 4 6 2.5-4L21 20z"/><path d="M9.5 9V3l4 1.6-4 1.6"/></svg>'
 };
-const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos', mercado: 'Mercado' };
+const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos', mercado: 'Mercado', metas27: 'Metas 2027' };
 
 const F = { rec: [], ent: [], debts: [], set: {}, tasks: [], tpl: [], offers: [], leads: [], docs: [], posts: [], m: firstOfMonth(new Date()), ftab: 'resumo', atab: 'resumo', ttab: 'resumo', scope: 'todos', sel: null, ready: false };
 
@@ -2287,7 +2308,7 @@ function setView(v) {
   if (v === 'clientes') { renderTabs(); route(); } else rerenderView();
 }
 function rerenderView() {
-  const y = scrollY; ({ inicio: viewInicio, financeiro: viewFin, tarefas: viewTasks, agencia: viewAgency, ofertas: viewOffers, fotos: viewFotos, mercado: viewMercado })[S.view]?.();
+  const y = scrollY; ({ inicio: viewInicio, financeiro: viewFin, tarefas: viewTasks, agencia: viewAgency, ofertas: viewOffers, fotos: viewFotos, mercado: viewMercado, metas27: viewMetas27 })[S.view]?.();
   if (S.view !== 'clientes') scrollTo(0, y);
 }
 function pageHead(title, sub, right = '') { return `<div class="phead"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="sp"></div>${right}</div>`; }
@@ -3932,6 +3953,115 @@ function mkNota(x0) {
     if (x0) Object.assign(d.notas.find(n => n.id === x0.id), row); else d.notas.push(row);
     await mkSave(); if (oldPath) sb.storage.from('agency-docs').remove([oldPath]);
     MK_M = firstOfMonth(new Date(date + 'T12:00')); m.close(); toast('Nota salva'); viewMercado(); };
+}
+
+// ---------- metas 2027 ----------
+// As metas ficam só em fin_settings (privado). Aqui no código entram apenas setores e ideias genéricas.
+const MT_S = [['carreira', 'Carreira e financeiro', 'var(--amber)'], ['saude', 'Saúde e corpo', 'var(--sage)'], ['relac', 'Relacionamentos e família', 'var(--terra)'], ['deus', 'Deus e espiritualidade', 'var(--purple)'], ['viagens', 'Viagens e experiências', 'var(--teal)'], ['estudo', 'Estudos e aperfeiçoamento', 'var(--blue)']];
+const MT_PER = { sem: ['semana', 'semanas'], mes: ['mês', 'meses'], tri: ['trimestre', 'trimestres'] };
+const mtI = (t, tipo, alvo, x = {}) => ({ t, tipo, alvo, ...x });
+const MT_IDEIAS = {
+  carreira: [mtI('Prospectar 5 clientes novos', 'ritmo', 5, { per: 'sem', un: 'contatos' }), mtI('Ter 3 clientes com contrato fixo', 'total', 3, { un: 'contratos', due: '2027-09-30' }), mtI('Publicar estudo de caso com números', 'ritmo', 1, { per: 'tri', un: 'caso' }), mtI('Revisar as finanças por 20 minutos', 'ritmo', 1, { per: 'sem', un: 'revisão' })],
+  saude: [mtI('Dormir 7 horas ou mais', 'ritmo', 5, { per: 'sem', un: 'noites' }), mtI('Fazer check-up com exames de sangue', 'feito', 0, { due: '2027-03-31', steps: ['Marcar consulta', 'Fazer exames', 'Levar resultado ao médico'] }), mtI('Preparar marmitas da semana', 'ritmo', 1, { per: 'sem', un: 'preparo' }), mtI('Parar de usar tela 30 min antes de dormir', 'ritmo', 4, { per: 'sem', un: 'noites' })],
+  relac: [mtI('Ligar para alguém da família', 'ritmo', 1, { per: 'sem', un: 'ligação' }), mtI('Encontrar um amigo pessoalmente', 'ritmo', 2, { per: 'mes', un: 'encontros' }), mtI('Fazer um álbum de fotos da família', 'feito', 0, { due: '2027-12-10', steps: ['Separar fotos', 'Montar álbum', 'Imprimir e entregar'] }), mtI('Almoço sem celular na mesa', 'ritmo', 2, { per: 'mes', un: 'almoços' })],
+  deus: [mtI('Escrever 3 gratidões', 'ritmo', 3, { per: 'sem', un: 'dias' }), mtI('Ler um livro espiritual por trimestre', 'ritmo', 1, { per: 'tri', un: 'livro' }), mtI('Fazer trabalho voluntário', 'ritmo', 1, { per: 'tri', un: 'ação' }), mtI('Passar uma manhã em silêncio', 'ritmo', 1, { per: 'mes', un: 'manhã' })],
+  viagens: [mtI('Acampar uma vez no ano', 'feito', 0, { due: '2027-11-30', steps: ['Escolher lugar', 'Juntar equipamento', 'Ir'] }), mtI('Ver o sol nascer na Laguna', 'ritmo', 1, { per: 'tri', un: 'amanhecer' }), mtI('Conhecer uma cidade nova a até 200 km', 'total', 2, { un: 'cidades', due: '2027-12-31' }), mtI('Ir a um show ou peça de teatro', 'ritmo', 1, { per: 'tri', un: 'evento' })],
+  estudo: [mtI('Ler 12 livros no ano', 'total', 12, { un: 'livros', due: '2027-12-31' }), mtI('Estudar inglês por 30 minutos', 'ritmo', 3, { per: 'sem', un: 'sessões' }), mtI('Submeter um resumo a evento acadêmico', 'feito', 0, { due: '2027-10-31', steps: ['Escolher tema', 'Falar com orientador', 'Escrever', 'Submeter'] }), mtI('Revisar a matéria antes de cada prova', 'ritmo', 4, { per: 'sem', un: 'blocos de 50 min' })]
+};
+const mtData = () => { const d = F.set.metas27 || (F.set.metas27 = {}); d.palavra ??= ''; d.imgs ??= []; d.metas ??= []; return d; };
+const mtSave = () => saveSet('metas27', F.set.metas27);
+const mtNum = v => { const x = String(v).trim(); return parseFloat(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x); };
+const mtFmt = (v, un) => un === 'R$' ? BRL(v) : (Math.round(v * 10) / 10).toLocaleString('pt-BR') + (un ? ' ' + un : '');
+const mtDia = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+function mtIni(d, per) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); if (per === 'sem') x.setDate(x.getDate() - (x.getDay() + 6) % 7); else { x.setDate(1); if (per === 'tri') x.setMonth(Math.floor(x.getMonth() / 3) * 3); } return x; }
+const mtProx = (x, per) => { const y = new Date(x); if (per === 'sem') y.setDate(y.getDate() + 7); else y.setMonth(y.getMonth() + (per === 'tri' ? 3 : 1)); return y; };
+function mtStat(g, hoje = new Date()) {
+  const log = g.log || [], soma = (a, b) => log.filter(l => l.d >= a && (!b || l.d < b)).reduce((n, l) => n + Number(l.v), 0);
+  if (g.tipo === 'feito') { const n = (g.steps || []).length, k = (g.steps || []).filter(x => x.ok).length; return { pct: n ? k / n : 0, txt: `${k} de ${n} passos` }; }
+  if (g.tipo === 'nivel') { if (!log.length) return { pct: 0, txt: `Alvo: ${mtFmt(g.alvo, g.un)}. Registre o valor de hoje.` }; const a = Number(log[0].v), b = Number(log[log.length - 1].v), t = Number(g.alvo), falta = Math.abs(t - b), p = a === t ? (falta <= 1 ? 1 : 0) : (b - a) / (t - a); return { pct: cl01(p), txt: `Agora ${mtFmt(b, g.un)}, alvo ${mtFmt(t, g.un)}` }; }
+  if (g.tipo === 'total') { const v = soma('0000'); return { pct: cl01(v / (g.alvo || 1)), txt: `${mtFmt(v, g.un)} de ${mtFmt(g.alvo, g.un)}` }; }
+  const de = new Date((g.from || '2027-01-01') + 'T12:00'), p0 = mtIni(hoje, g.per), v = soma(iso(p0), iso(mtProx(p0, g.per))); let ok = 0, n = 0;
+  for (let x = mtIni(de, g.per); x < p0; x = mtProx(x, g.per)) { if (x < de) continue; n++; if (soma(iso(x), iso(mtProx(x, g.per))) >= g.alvo) ok++; }
+  const nome = MT_PER[g.per], neste = g.per === 'sem' ? 'nesta semana' : g.per === 'mes' ? 'neste mês' : 'neste trimestre';
+  return { pct: cl01(v / (g.alvo || 1)), txt: `${mtFmt(v, '')} de ${mtFmt(g.alvo, g.un)} ${neste}` + (n ? `. Cumpriu ${ok} de ${n} ${nome[1]}` : hoje < de ? `. Conta a partir de ${mtDia(iso(de))}` : ''), ano: n ? ok / n : null };
+}
+const cl01 = x => Math.max(0, Math.min(1, x || 0));
+const mtMede = g => g.tipo === 'feito' ? `${(g.steps || []).length} passos concluídos` : g.tipo === 'nivel' ? `Chegar a ${mtFmt(g.alvo, g.un)}` : g.tipo === 'total' ? `Somar ${mtFmt(g.alvo, g.un)}` : `${mtFmt(g.alvo, g.un)} por ${MT_PER[g.per][0]}`;
+let MT_URL = {}, MT_URLT = 0;
+async function mtUrls(imgs) {
+  if (Date.now() - MT_URLT > 5e7) { MT_URL = {}; MT_URLT = Date.now(); }
+  const f = imgs.filter(i => !MT_URL[i.path]); if (!f.length) return;
+  const { data, error } = await sb.storage.from('agency-docs').createSignedUrls(f.map(i => i.path), 86400); if (error) return fail(error);
+  data.forEach(x => { if (x.signedUrl) MT_URL[x.path] = x.signedUrl; });
+}
+function mtMosaico(d) {
+  if (!d.imgs.length) return '<div class="mt-vazio">Teu mural está vazio. Adicione fotos do que tu quer viver em 2027 e o mosaico se monta sozinho.</div>';
+  return `<div class="mt-mos">${d.imgs.map((i, k) => { const r = Math.max(.6, Math.min(2.2, i.w / i.h || 1)); return `<figure style="flex:${r} 1 calc(var(--mh,210px) * ${(r * .92).toFixed(2)})">${MT_URL[i.path] ? `<img src="${esc(MT_URL[i.path])}" alt="Inspiração ${k + 1}" loading="lazy">` : ''}<button data-mtx="${k}" aria-label="Remover imagem ${k + 1}">×</button></figure>`; }).join('')}</div>`;
+}
+async function mtUpload(files) {
+  const d = mtData(), a = [...files].filter(f => f.type.startsWith('image/')), vagas = 24 - d.imgs.length;
+  if (!a.length) return; if (vagas <= 0) return toast('O mural já tem 24 imagens. Remova alguma antes.');
+  if (a.length > vagas) toast(`Cabem só mais ${vagas}. O resto ficou de fora.`);
+  let n = 0;
+  for (const f of a.slice(0, vagas)) {
+    try { toast(`Enviando imagem ${++n} de ${Math.min(a.length, vagas)}`); const o = await GMedia.compressImage(f, 1000, .75), path = `${S.user.id}/metas2027/${Date.now().toString(36)}-${n}.jpg`;
+      const r = await sb.storage.from('agency-docs').upload(path, o.blob, { contentType: 'image/jpeg', upsert: false }); if (r.error) { fail(r.error); continue; } d.imgs.push({ path, w: o.w, h: o.h }); } catch (e) { fail(e); }
+  }
+  await mtSave(); viewMetas27();
+}
+function mtCard(g) {
+  const s = mtStat(g), b = g.tipo === 'feito' ? '' : `<button class="btn small" data-mtadd="${g.id}">${g.un === 'R$' || g.tipo === 'nivel' ? 'Registrar' : '+1'}</button>`;
+  return `<div class="mt-g"><div class="mt-gt"><div><b>${esc(g.t)}</b><div class="sub">${s.txt}${g.due ? `. Até ${mtDia(g.due)}` : ''}</div></div>${b}</div>
+   <div class="bar"><i style="width:${s.pct * 100}%"></i></div>
+   ${(g.steps || []).length && g.tipo === 'feito' ? `<div style="margin-top:8px">${g.steps.map((x, i) => `<label class="mt-st ${x.ok ? 'on' : ''}"><input type="checkbox" data-mtst="${g.id}:${i}" ${x.ok ? 'checked' : ''}><span>${esc(x.t)}</span></label>`).join('')}</div>` : ''}
+   <details data-mtd="${g.id}" ${S.fold['mt-' + g.id] ? 'open' : ''}><summary>Detalhes SMART</summary><dl>${g.base ? `<dt>Ideia original</dt><dd>${esc(g.base)}</dd>` : ''}<dt>Específica</dt><dd>${esc(g.t)}</dd><dt>Mensurável</dt><dd>${esc(mtMede(g))}</dd>${g.como ? `<dt>Alcançável</dt><dd>${esc(g.como)}</dd>` : ''}${g.porque ? `<dt>Relevante</dt><dd>${esc(g.porque)}</dd>` : ''}<dt>Prazo</dt><dd>${g.due ? new Date(g.due + 'T12:00').toLocaleDateString('pt-BR') : g.per ? `Toda ${g.per === 'sem' ? 'semana' : 'virada de ' + MT_PER[g.per][0]}, até dezembro de 2027` : 'Sem prazo definido'}</dd></dl>
+   <div class="row"><button class="btn small" data-mted="${g.id}">Editar meta</button>${(g.log || []).length ? `<button class="btn small" data-mtun="${g.id}">Desfazer último registro</button>` : ''}</div></details></div>`;
+}
+function viewMetas27() {
+  const d = mtData(), M = $('#main'), por = k => d.metas.filter(g => g.s === k), med = a => a.length ? a.reduce((n, g) => n + mtStat(g).pct, 0) / a.length : 0;
+  M.innerHTML = pageHead('Metas 2027', 'Mural, palavra do ano e metas por área', '<button class="btn primary" id="mtNew">Nova meta</button>') +
+   `<div class="mt-hero" id="mtHero">${mtMosaico(d)}<div class="mt-word"><div><small>Palavra do ano</small><b>${esc(d.palavra || 'Escolha a tua')}</b></div><div class="sp"></div><button class="btn small" id="mtPal">Trocar palavra</button><label class="btn small amber" style="cursor:pointer">Adicionar imagens<input type="file" id="mtF" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>
+   <div class="mt-nav">${MT_S.map(([k, l]) => `<button class="btn small" data-mtgo="${k}">${l} <span class="sub">${por(k).length}</span></button>`).join('')}</div>
+   ${MT_S.map(([k, l, c]) => { const a = por(k), ids = MT_IDEIAS[k].filter(x => !a.some(g => g.t === x.t)); return `<section class="card mt-s" id="mt-${k}" style="--c:${c}"><div class="row"><h2 class="h2">${l}</h2><div class="sp" style="flex:1"></div>${a.length ? `<span class="sub">média de ${Math.round(med(a) * 100)}%</span>` : ''}</div>
+     ${a.map(mtCard).join('') || '<div class="empty">Nenhuma meta aqui ainda. Abra as ideias ou crie a tua.</div>'}
+     ${ids.length ? `<details data-mtd="i-${k}" ${S.fold['mt-i-' + k] ? 'open' : ''} style="margin-top:12px"><summary class="sub" style="cursor:pointer">Ideias de metas para esta área</summary><div class="mt-id">${ids.map(x => `<button class="btn small" data-mtid="${k}:${MT_IDEIAS[k].indexOf(x)}">+ ${esc(x.t)} (${esc(mtMede(x))})</button>`).join('')}</div></details>` : ''}</section>`; }).join('')}`;
+  const g = id => d.metas.find(x => x.id === id), go = async () => { await mtSave(); rerenderView(); };
+  $('#mtNew').onclick = () => mtEdit(null);
+  $('#mtPal').onclick = async () => { const v = prompt('Palavra ou frase do ano:', d.palavra); if (v === null) return; d.palavra = v.trim(); go(); };
+  $('#mtF').onchange = e => mtUpload(e.target.files);
+  const h = $('#mtHero'); h.ondragover = e => { e.preventDefault(); h.classList.add('drag'); }; h.ondragleave = () => h.classList.remove('drag'); h.ondrop = e => { e.preventDefault(); h.classList.remove('drag'); mtUpload(e.dataTransfer.files); };
+  $$('[data-mtx]', M).forEach(b => b.onclick = async () => { const i = d.imgs[+b.dataset.mtx]; if (!confirm('Remover esta imagem do mural? O arquivo é apagado.')) return; const r = await sb.storage.from('agency-docs').remove([i.path]); if (r.error) return fail(r.error); d.imgs = d.imgs.filter(x => x !== i); go(); });
+  $$('[data-mtgo]', M).forEach(b => b.onclick = () => $('#mt-' + b.dataset.mtgo).scrollIntoView({ behavior: 'smooth' }));
+  $$('[data-mtd]', M).forEach(x => x.ontoggle = () => { S.fold['mt-' + x.dataset.mtd] = x.open; });
+  $$('[data-mted]', M).forEach(b => b.onclick = () => mtEdit(g(b.dataset.mted)));
+  $$('[data-mtst]', M).forEach(c => c.onchange = () => { const [id, i] = c.dataset.mtst.split(':'); g(id).steps[+i].ok = c.checked; go(); });
+  $$('[data-mtun]', M).forEach(b => b.onclick = () => { const x = g(b.dataset.mtun).log.pop(); toast(`Registro de ${mtDia(x.d)} desfeito`); go(); });
+  $$('[data-mtadd]', M).forEach(b => b.onclick = () => { const x = g(b.dataset.mtadd); let v = 1; if (x.un === 'R$' || x.tipo === 'nivel') { const r = prompt(x.un === 'R$' ? 'Valor a somar (R$):' : `Valor de hoje (${x.un || ''}):`); if (r === null) return; v = mtNum(r); if (isNaN(v)) return toast('Valor inválido'); } (x.log ||= []).push({ d: todayS(), v }); toast('Registrado'); go(); });
+  $$('[data-mtid]', M).forEach(b => b.onclick = () => { const [k, i] = b.dataset.mtid.split(':'), x = MT_IDEIAS[k][+i]; d.metas.push({ id: 'g' + Date.now().toString(36), s: k, ...x, steps: x.steps?.map(t => ({ t, ok: false })), log: [] }); toast('Meta adicionada'); go(); });
+  if (d.imgs.some(i => !MT_URL[i.path])) mtUrls(d.imgs).then(() => { if (S.view === 'metas27' && d.imgs.some(i => MT_URL[i.path]) && !$('.mt-mos img')) viewMetas27(); });
+}
+function mtEdit(g0) {
+  const g = g0 || { s: 'carreira', tipo: 'ritmo', per: 'sem', alvo: 1 }, d = mtData();
+  const m = modal(`<h2>${g0 ? 'Editar meta' : 'Nova meta'}</h2>
+   <div class="fr"><div><label>Área</label><select name="s">${MT_S.map(([k, l]) => `<option value="${k}" ${k === g.s ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label>Tipo</label><select name="tipo">${[['ritmo', 'Hábito com frequência'], ['total', 'Somar até um total'], ['nivel', 'Chegar a um valor (peso, nota)'], ['feito', 'Projeto com passos']].map(([k, l]) => `<option value="${k}" ${k === g.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+   <label>O que exatamente? (específica)</label><input name="t" value="${esc(g.t || '')}" placeholder="Ex.: Treinar 40 minutos">
+   <div class="fr" data-num><div><label>Quanto? (mensurável)</label><input name="alvo" inputmode="decimal" value="${String(g.alvo ?? '').replace('.', ',')}"></div><div><label>Unidade</label><input name="un" value="${esc(g.un || '')}" placeholder="treinos, kg, R$"></div></div>
+   <div data-per><label>Com que frequência?</label><select name="per">${Object.entries(MT_PER).map(([k, l]) => `<option value="${k}" ${k === g.per ? 'selected' : ''}>Por ${l[0]}</option>`).join('')}</select></div>
+   <div data-st><label>Passos (um por linha)</label><textarea name="steps" rows="4">${esc((g.steps || []).map(x => x.t).join('\n'))}</textarea></div>
+   <label>Como cabe na rotina? (alcançável)</label><textarea name="como" rows="2">${esc(g.como || '')}</textarea>
+   <label>Por que importa? (relevante)</label><input name="porque" value="${esc(g.porque || '')}">
+   <div data-due><label>Prazo</label><input type="date" name="due" value="${g.due || ''}"></div>
+   <div class="mact">${g0 ? '<button type="button" class="btn danger" id="mtDel">Excluir</button>' : ''}<div class="sp"></div><button type="button" class="btn" id="mtC">Cancelar</button><button type="button" class="btn primary" id="mtS">Salvar</button></div>`, true), f = m.querySelector('form');
+  const vis = () => { const t = f.tipo.value, sh = (q, v) => m.querySelector(q).style.display = v ? '' : 'none'; sh('[data-num]', t !== 'feito'); sh('[data-per]', t === 'ritmo'); sh('[data-st]', t === 'feito'); sh('[data-due]', t !== 'ritmo'); }; f.tipo.onchange = vis; vis();
+  m.querySelector('#mtC').onclick = () => m.close();
+  if (g0) m.querySelector('#mtDel').onclick = async () => { if (!confirm('Excluir esta meta e os registros dela?')) return; d.metas = d.metas.filter(x => x !== g0); await mtSave(); m.close(); rerenderView(); };
+  m.querySelector('#mtS').onclick = async () => {
+    const t = f.tipo.value, alvo = mtNum(f.alvo.value), st = f.steps.value.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!f.t.value.trim()) return toast('Escreva a meta'); if (t !== 'feito' && !(alvo > 0)) return toast('Informe um número maior que zero'); if (t === 'feito' && !st.length) return toast('Escreva pelo menos um passo');
+    const r = { s: f.s.value, tipo: t, t: f.t.value.trim(), alvo: t === 'feito' ? 0 : alvo, un: f.un.value.trim(), per: t === 'ritmo' ? f.per.value : null, due: t === 'ritmo' ? null : f.due.value || null, como: f.como.value.trim(), porque: f.porque.value.trim(), steps: t === 'feito' ? st.map(x => ({ t: x, ok: !!(g.steps || []).find(y => y.t === x)?.ok })) : [] };
+    if (g0) Object.assign(g0, r); else d.metas.push({ id: 'g' + Date.now().toString(36), log: [], ...r });
+    await mtSave(); m.close(); toast('Meta salva'); rerenderView();
+  };
 }
 
 // ---------- shell ----------
