@@ -947,8 +947,8 @@ async function start(user) {
   const q = new URLSearchParams(location.search), igRes = q.get('ig'); let goClients = false;
   if (igRes) { const cid = q.get('cliente'); if (cid && S.clients.some(c => c.id === cid)) S.tab = cid; goClients = true; history.replaceState(null, '', location.pathname); setTimeout(() => igRes === 'ok' ? toast('Instagram conectado: @' + (q.get('user') || '')) : alert('Não conectou o Instagram.\n\n' + (q.get('msg') || 'Erro desconhecido')), 1200); }
   await loadUnseen(); buildShell();
-  let v = goClients ? 'clientes' : 'inicio'; if (!goClients) try { v = localStorage.getItem('gestor.view') || 'inicio'; } catch (_) {}
-  if (!NAVL[v]) v = 'inicio';
+  let v = goClients ? 'clientes' : 'financeiro'; if (!goClients) try { v = localStorage.getItem('gestor.view') || 'financeiro'; } catch (_) {}
+  if (!NAVL[v]) v = 'financeiro';
   try { await loadV2(); await seedV2(); await loadV2(); await refreshGenerated(); F.ready = true; } catch (e) { fail(e); v = 'clientes'; }
   if (F.seeded) toast('Gestor configurado com seus dados');
   setView(v);
@@ -2061,7 +2061,7 @@ const NAVI = {
   mercado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2.2l2 11h10.3l2-8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
   metas27: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6.5-11 4 6 2.5-4L21 20z"/><path d="M9.5 9V3l4 1.6-4 1.6"/></svg>'
 };
-const NAVL = { inicio: 'Agora', financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos', mercado: 'Mercado', metas27: 'Metas 2027' };
+const NAVL = { financeiro: 'Financeiro', tarefas: 'Tarefas', clientes: 'Clientes', agencia: 'Agência', ofertas: 'Comercial', fotos: 'Fotos', mercado: 'Mercado', metas27: 'Metas 2027' };
 
 const F = { rec: [], ent: [], debts: [], set: {}, tasks: [], tpl: [], offers: [], leads: [], docs: [], posts: [], m: firstOfMonth(new Date()), ftab: 'resumo', atab: 'resumo', ttab: 'resumo', scope: 'todos', sel: null, ready: false };
 
