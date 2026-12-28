@@ -3140,21 +3140,41 @@ function tierEditor(host, n0, init) {
   draw();
   return { get: () => validaTiers(rows), setN: v => { n = v; if (!init || !init.length) rows = tiersPadrao(n); draw(); }, redo: v => { n = v; rows = tiersPadrao(n); draw(); } };
 }
+// marca d'água omatsaldanha: linhas diagonais + discos translúcidos + nome repetido e um grande no centro
+function galMarca(c, pw, ph) {
+  const m = Math.min(pw, ph), fs = Math.max(12, Math.round(pw / 28));
+  c.save();
+  // discos translúcidos (dificultam recorte)
+  const disco = (x, y, r, a) => { c.fillStyle = `rgba(255,120,90,${a})`; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = `rgba(255,255,255,${a + .08})`; c.lineWidth = Math.max(1.5, m / 220); c.beginPath(); c.arc(x, y, r * 1.18, 0, Math.PI * 2); c.stroke(); };
+  disco(pw * .24, ph * .22, m * .20, .16); disco(pw * .84, ph * .20, m * .16, .15); disco(pw * .12, ph * .80, m * .15, .15); disco(pw * .80, ph * .82, m * .21, .16);
+  // linhas diagonais finas
+  c.strokeStyle = 'rgba(255,255,255,.30)'; c.lineWidth = Math.max(1, m / 420);
+  const gap = m / 3.2;
+  c.beginPath();
+  for (let d = -ph; d < pw + ph; d += gap) { c.moveTo(d, 0); c.lineTo(d + ph, ph); c.moveTo(d + ph, 0); c.lineTo(d, ph); }
+  c.stroke();
+  // nome repetido em grade deslocada
+  c.font = `700 ${fs}px "Space Grotesk",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tw = c.measureText('omatsaldanha').width, sx = Math.max(tw * 1.35, pw / 2.6), sy = ph / 4;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    const x = sx * (i + .5) + (j % 2 ? sx / 2 : 0) - sx * .25, y = sy * (j + .5);
+    if (x - tw / 2 < 4 || x + tw / 2 > pw - 4 || Math.abs(y - ph / 2) < sy * .45) continue;
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.fillText('omatsaldanha', x + 2, y + 2);
+    c.fillStyle = 'rgba(255,255,255,.42)'; c.fillText('omatsaldanha', x, y);
+  }
+  // nome grande no centro
+  const big = Math.round(fs * 1.7); c.font = `700 ${big}px "Space Grotesk",Arial,sans-serif`;
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.fillText('omatsaldanha', pw / 2 + 3, ph / 2 + 3);
+  c.fillStyle = 'rgba(255,255,255,.62)'; c.fillText('omatsaldanha', pw / 2, ph / 2);
+  c.restore();
+}
 // miniatura com marca d'água + original
 async function galPrepara(file, reduz) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const W = bmp.width, H = bmp.height, side = (long) => { const k = Math.min(1, long / Math.max(W, H)); return [Math.round(W * k), Math.round(H * k)]; };
   const [pw, ph] = side(1000), cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
   const c = cv.getContext('2d'); c.drawImage(bmp, 0, 0, pw, ph);
-  const fs = Math.max(14, Math.round(pw / 22)); c.font = `700 ${fs}px "Space Grotesk",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.save(); c.translate(pw / 2, ph / 2); c.rotate(-Math.PI / 6);
-  const step = fs * 5.5, wd = Math.hypot(pw, ph);
-  for (let y = -wd; y < wd; y += step) for (let x = -wd; x < wd; x += step * 3.4) {
-    const ox = (Math.round(y / step) % 2) ? step * 1.7 : 0;
-    c.fillStyle = 'rgba(0,0,0,.10)'; c.fillText('omatsaldanha', x + ox + 2, y + 2);
-    c.fillStyle = 'rgba(255,255,255,.26)'; c.fillText('omatsaldanha', x + ox, y);
-  }
-  c.restore();
+  galMarca(c, pw, ph);
   const prev = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
   let orig = file;
   if (reduz || !/jpe?g/i.test(file.type)) {
