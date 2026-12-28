@@ -653,6 +653,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .mt-vazio{padding:44px 24px;color:#CFC6B2;text-align:center}.mt-hero.drag{outline:3px dashed var(--amber);outline-offset:-8px}
 .mt-word{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 22px;color:#fff}
 .mt-word small{display:block;color:#CFC6B2;font-size:13px}.mt-word b{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1.1;color:var(--amber)}.mt-word .sp{flex:1}
+.mt-top{--c:var(--amber);margin-top:14px}.mt-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px;margin-top:12px}.mt-3 small{color:var(--dim);font-size:13.5px;font-weight:600}.mt-3 h3{margin:2px 0 6px;font-size:17px;line-height:1.3}
 .mt-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px}.mt-nav button{flex:none}
 .mt-s{border-top:5px solid var(--c);scroll-margin-top:12px}
 .mt-g{padding:15px 0;border-top:1px solid var(--line)}.mt-g:first-of-type{border-top:0}
@@ -4017,10 +4018,15 @@ function mtCard(g) {
    <details data-mtd="${g.id}" ${S.fold['mt-' + g.id] ? 'open' : ''}><summary>Detalhes SMART</summary><dl>${g.base ? `<dt>Ideia original</dt><dd>${esc(g.base)}</dd>` : ''}<dt>Específica</dt><dd>${esc(g.t)}</dd><dt>Mensurável</dt><dd>${esc(mtMede(g))}</dd>${g.como ? `<dt>Alcançável</dt><dd>${esc(g.como)}</dd>` : ''}${g.porque ? `<dt>Relevante</dt><dd>${esc(g.porque)}</dd>` : ''}<dt>Prazo</dt><dd>${g.due ? new Date(g.due + 'T12:00').toLocaleDateString('pt-BR') : g.per ? `Toda ${g.per === 'sem' ? 'semana' : 'virada de ' + MT_PER[g.per][0]}, até dezembro de 2027` : 'Sem prazo definido'}</dd></dl>
    <div class="row"><button class="btn small" data-mted="${g.id}">Editar meta</button>${(g.log || []).length ? `<button class="btn small" data-mtun="${g.id}">Desfazer último registro</button>` : ''}</div></details></div>`;
 }
+function mtTop(d) {
+  const P = (d.principais || []).map(p => ({ ...p, m: p.ids.map(id => d.metas.find(g => g.id === id)).filter(Boolean) })).filter(p => p.m.length); if (!P.length) return '';
+  return `<section class="card mt-top"><h2 class="h2">As ${P.length} principais do ano</h2><div class="mt-3">${P.map(p => `<div><small>${esc(p.n)}</small><h3>${esc(p.t)}</h3>${p.m.map(g => { const s = mtStat(g); return `<div class="mt-g"><div class="mt-gt"><div><b>${esc(g.t)}</b><div class="sub">${s.txt}</div></div>${g.tipo === 'feito' ? '' : `<button class="btn small" data-mtadd="${g.id}">${g.un === 'R$' || g.tipo === 'nivel' ? 'Registrar' : '+1'}</button>`}</div><div class="bar"><i style="width:${s.pct * 100}%"></i></div></div>`; }).join('')}</div>`).join('')}</div></section>`;
+}
 function viewMetas27() {
   const d = mtData(), M = $('#main'), por = k => d.metas.filter(g => g.s === k), med = a => a.length ? a.reduce((n, g) => n + mtStat(g).pct, 0) / a.length : 0;
   M.innerHTML = pageHead('Metas 2027', 'Mural, palavra do ano e metas por área', '<button class="btn primary" id="mtNew">Nova meta</button>') +
    `<div class="mt-hero" id="mtHero">${mtMosaico(d)}<div class="mt-word"><div><small>Palavra do ano</small><b>${esc(d.palavra || 'Escolha a tua')}</b></div><div class="sp"></div><button class="btn small" id="mtPal">Trocar palavra</button><label class="btn small amber" style="cursor:pointer">Adicionar imagens<input type="file" id="mtF" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>
+   ${mtTop(d)}
    <div class="mt-nav">${MT_S.map(([k, l]) => `<button class="btn small" data-mtgo="${k}">${l} <span class="sub">${por(k).length}</span></button>`).join('')}</div>
    ${MT_S.map(([k, l, c]) => { const a = por(k), ids = MT_IDEIAS[k].filter(x => !a.some(g => g.t === x.t)); return `<section class="card mt-s" id="mt-${k}" style="--c:${c}"><div class="row"><h2 class="h2">${l}</h2><div class="sp" style="flex:1"></div>${a.length ? `<span class="sub">média de ${Math.round(med(a) * 100)}%</span>` : ''}</div>
      ${a.map(mtCard).join('') || '<div class="empty">Nenhuma meta aqui ainda. Abra as ideias ou crie a tua.</div>'}
