@@ -645,10 +645,12 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media(max-width:640px){.mk-grid{grid-template-columns:1fr}}
 
 .mt-hero{position:relative;border-radius:20px;overflow:hidden;background:#1F1C17;min-height:190px}
-.mt-mos{display:flex;flex-wrap:wrap;gap:4px}
-.mt-mos figure{position:relative;margin:0;height:var(--mh,210px);overflow:hidden;background:#3a342a}
-.mt-mos img{width:100%;height:100%;object-fit:cover;display:block}
-.mt-mos button{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(31,28,23,.75);color:#fff;font-size:17px;line-height:1;cursor:pointer;opacity:0}
+.mt-mos{display:flex;gap:8px;padding:8px;width:100%;box-sizing:border-box;aspect-ratio:var(--ar);max-height:680px}
+.mt-col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.mt-mos figure{position:relative;margin:0;min-height:0;overflow:hidden;border-radius:14px;background:#3a342a}
+.mt-mos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block;transition:transform .5s ease}
+.mt-mos figure:hover img{transform:scale(1.04)}@media(prefers-reduced-motion:reduce){.mt-mos img{transition:none}.mt-mos figure:hover img{transform:none}}
+.mt-mos button{position:absolute;top:8px;right:8px;z-index:1;width:30px;height:30px;border:0;border-radius:99px;background:rgba(31,28,23,.75);color:#fff;font-size:17px;line-height:1;cursor:pointer;opacity:0}
 .mt-mos figure:hover button,.mt-mos button:focus-visible{opacity:1}@media(hover:none){.mt-mos button{opacity:1}}
 .mt-vazio{padding:44px 24px;color:#CFC6B2;text-align:center}.mt-hero.drag{outline:3px dashed var(--amber);outline-offset:-8px}
 .mt-word{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 22px;color:#fff}
@@ -662,7 +664,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .mt-g dl{margin:8px 0 4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px}.mt-g dt{font-weight:600;color:var(--text)}.mt-g dd{margin:0}
 .mt-st{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}.mt-st input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#1F1C17}.mt-st.on span{text-decoration:line-through;color:var(--dim)}
 .mt-id{display:flex;flex-direction:column;gap:6px;margin-top:10px}.mt-id button{text-align:left;white-space:normal;justify-content:flex-start;border-radius:12px}
-@media(max-width:640px){.mt-mos{--mh:140px}.mt-word b{font-size:27px}}
+@media(max-width:640px){.mt-mos{gap:6px;padding:6px;max-height:none}.mt-col{gap:6px}.mt-mos figure{border-radius:10px}.mt-word b{font-size:27px}}
 @media(max-width:900px){#bnav{justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none}#bnav button{flex:1 0 60px!important}}
 </style>
 </head>
@@ -3997,7 +3999,12 @@ async function mtUrls(imgs) {
 }
 function mtMosaico(d) {
   if (!d.imgs.length) return '<div class="mt-vazio">Teu mural está vazio. Adicione fotos do que tu quer viver em 2027 e o mosaico se monta sozinho.</div>';
-  return `<div class="mt-mos">${d.imgs.map((i, k) => { const r = Math.max(.6, Math.min(2.2, i.w / i.h || 1)); return `<figure style="flex:${r} 1 calc(var(--mh,210px) * ${(r * .92).toFixed(2)})">${MT_URL[i.path] ? `<img src="${esc(MT_URL[i.path])}" alt="Inspiração ${k + 1}" loading="lazy">` : ''}<button data-mtx="${k}" aria-label="Remover imagem ${k + 1}">×</button></figure>`; }).join('')}</div>`;
+  // colunas: cada foto entra na coluna mais baixa; a altura de cada uma é proporcional à foto, então as bases fecham juntas
+  const n = d.imgs.length, q = Math.min(n, matchMedia('(max-width:640px)').matches ? 2 : n > 8 ? 4 : 3);
+  const cols = Array.from({ length: q }, () => ({ h: 0, f: [] }));
+  d.imgs.forEach((i, k) => { const r = Math.max(.55, Math.min(1.8, i.h / i.w || 1)), c = cols.reduce((a, b) => b.h < a.h ? b : a); c.h += r; c.f.push({ i, k, r }); });
+  const media = cols.reduce((t, c) => t + c.h, 0) / q;
+  return `<div class="mt-mos" style="--ar:${(q / media).toFixed(3)}">${cols.map((c, j) => `<div class="mt-col" style="flex:${q === 3 && j === 1 ? 1.25 : 1} 1 0">${c.f.map(({ i, k, r }) => `<figure style="flex:${r.toFixed(3)} 1 0">${MT_URL[i.path] ? `<img src="${esc(MT_URL[i.path])}" alt="Inspiração ${k + 1}" loading="lazy">` : ''}<button data-mtx="${k}" aria-label="Remover imagem ${k + 1}">×</button></figure>`).join('')}</div>`).join('')}</div>`;
 }
 async function mtUpload(files) {
   const d = mtData(), a = [...files].filter(f => f.type.startsWith('image/')), vagas = 24 - d.imgs.length;
